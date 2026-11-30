@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { triggerConfetti } from "./ConfettiCanvas";
+import { triggerConfetti } from "../utils/confetti";
 import { getAnniversaryDays } from "../utils/anniversary";
 
 // Web Audio sound synthesizer for cute game sounds
@@ -14,8 +14,8 @@ function playSound(type: "catch" | "match" | "flip" | "win" | "miss") {
     const now = ctx.currentTime;
     if (type === "catch") {
       osc.type = "sine";
-      osc.frequency.setValueAtTime(523.25, now); // C5
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.15); // A5
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
       gain.gain.setValueAtTime(0.2, now);
       gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
       osc.start(now);
@@ -23,8 +23,8 @@ function playSound(type: "catch" | "match" | "flip" | "win" | "miss") {
     } else if (type === "match") {
       osc.type = "triangle";
       osc.frequency.setValueAtTime(440, now);
-      osc.frequency.setValueAtTime(554.37, now + 0.08); // C#5
-      osc.frequency.setValueAtTime(659.25, now + 0.16); // E5
+      osc.frequency.setValueAtTime(554.37, now + 0.08);
+      osc.frequency.setValueAtTime(659.25, now + 0.16);
       gain.gain.setValueAtTime(0.25, now);
       gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
       osc.start(now);
@@ -38,7 +38,6 @@ function playSound(type: "catch" | "match" | "flip" | "win" | "miss") {
       osc.start(now);
       osc.stop(now + 0.08);
     } else if (type === "win") {
-      // Arpeggio
       const notes = [523.25, 659.25, 783.99, 1046.5];
       notes.forEach((freq, idx) => {
         const o = ctx.createOscillator();
@@ -70,8 +69,8 @@ function playSound(type: "catch" | "match" | "flip" | "win" | "miss") {
 // ─────────────────────────────────────────────────────────────
 interface FallingItem {
   id: number;
-  x: number; // percentage (0 - 100)
-  y: number; // percentage (0 - 100)
+  x: number;
+  y: number;
   speed: number;
   icon: string;
   points: number;
@@ -101,7 +100,10 @@ export function CatchHeartGame({ days: propDays }: { days?: number }) {
   const days = propDays ?? getAnniversaryDays();
   const compliments = useMemo(() => getRomanticCompliments(days), [days]);
   const complimentsRef = useRef(compliments);
-  complimentsRef.current = compliments;
+
+  useEffect(() => {
+    complimentsRef.current = compliments;
+  }, [compliments]);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [score, setScore] = useState(0);
@@ -109,19 +111,26 @@ export function CatchHeartGame({ days: propDays }: { days?: number }) {
     return parseInt(localStorage.getItem("nya_nya_game_highscore") || "0", 10);
   });
   const [timeLeft, setTimeLeft] = useState(30);
-  const [basketX, setBasketX] = useState(50); // percentage
+  const [basketX, setBasketX] = useState(50);
   const [fallingItems, setFallingItems] = useState<FallingItem[]>([]);
   const [floatingMessage, setFloatingMessage] = useState<string | null>(null);
   const [gameOver, setGameOver] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const basketXRef = useRef(50);
+  const scoreRef = useRef(0);
+  const highScoreRef = useRef(highScore);
   const itemsRef = useRef<FallingItem[]>([]);
   const animFrameRef = useRef<number | null>(null);
   const lastSpawnRef = useRef<number>(0);
   const nextIdRef = useRef<number>(1);
+  const isDraggingRef = useRef(false);
+  const holdIntervalRef = useRef<number | null>(null);
 
-  // Synchronize basket position smoothly
+  useEffect(() => {
+    highScoreRef.current = highScore;
+  }, [highScore]);
+
   const updateBasketPosition = useCallback((clientX: number) => {
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
@@ -138,7 +147,6 @@ export function CatchHeartGame({ days: propDays }: { days?: number }) {
     setBasketX(nextVal);
   }, []);
 
-  // Keyboard controls
   useEffect(() => {
     if (!isPlaying) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -152,10 +160,6 @@ export function CatchHeartGame({ days: propDays }: { days?: number }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isPlaying, moveBasketStep]);
 
-  // ── Lovely hand / finger drag — works flawlessly on phone & iPad ──
-  const isDraggingRef = useRef(false);
-  const holdIntervalRef = useRef<number | null>(null);
-
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isPlaying) return;
     isDraggingRef.current = true;
@@ -165,7 +169,6 @@ export function CatchHeartGame({ days: propDays }: { days?: number }) {
       // ignore
     }
     updateBasketPosition(e.clientX);
-    // Prevent page scroll while dragging
     e.preventDefault();
   };
 
@@ -181,31 +184,15 @@ export function CatchHeartGame({ days: propDays }: { days?: number }) {
     isDraggingRef.current = false;
   };
 
-  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!isPlaying || e.touches.length === 0) return;
-    isDraggingRef.current = true;
-    updateBasketPosition(e.touches[0].clientX);
-  };
-
-  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!isPlaying || e.touches.length === 0) return;
-    // Prevent scrolling while playing
-    if (e.cancelable) e.preventDefault();
-    updateBasketPosition(e.touches[0].clientX);
-  };
-
-  const handleTouchEnd = () => {
-    isDraggingRef.current = false;
-  };
-
-  // Continuous hold for the ◀ ▶ buttons — lovely & responsive
-  const startHold = useCallback((dir: -1 | 1) => {
-    if (holdIntervalRef.current) window.clearInterval(holdIntervalRef.current);
-    moveBasketStep(dir * 10);
-    holdIntervalRef.current = window.setInterval(() => moveBasketStep(dir * 6), 55);
-    // Haptic tick for love
-    try { navigator.vibrate?.(10); } catch {}
-  }, [moveBasketStep]);
+  const startHold = useCallback(
+    (dir: -1 | 1) => {
+      if (holdIntervalRef.current) window.clearInterval(holdIntervalRef.current);
+      moveBasketStep(dir * 10);
+      holdIntervalRef.current = window.setInterval(() => moveBasketStep(dir * 6), 55);
+      try { navigator.vibrate?.(10); } catch {}
+    },
+    [moveBasketStep]
+  );
 
   const stopHold = useCallback(() => {
     if (holdIntervalRef.current) {
@@ -215,11 +202,13 @@ export function CatchHeartGame({ days: propDays }: { days?: number }) {
   }, []);
 
   useEffect(() => {
-    return () => { if (holdIntervalRef.current) window.clearInterval(holdIntervalRef.current); };
+    return () => {
+      if (holdIntervalRef.current) window.clearInterval(holdIntervalRef.current);
+    };
   }, []);
 
-  // Start game
   const startGame = () => {
+    scoreRef.current = 0;
     setScore(0);
     setTimeLeft(30);
     setGameOver(false);
@@ -232,13 +221,14 @@ export function CatchHeartGame({ days: propDays }: { days?: number }) {
     setFloatingMessage("Catch as many hearts as you can, Nya Nya! 💖");
   };
 
-  // Timer countdown
   useEffect(() => {
     if (!isPlaying) return;
     const interval = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
           clearInterval(interval);
+          itemsRef.current = [];
+          setFallingItems([]);
           setIsPlaying(false);
           setGameOver(true);
           playSound("win");
@@ -251,24 +241,13 @@ export function CatchHeartGame({ days: propDays }: { days?: number }) {
     return () => clearInterval(interval);
   }, [isPlaying]);
 
-  // Update high score
-  useEffect(() => {
-    if (score > highScore) {
-      setHighScore(score);
-      localStorage.setItem("nya_nya_game_highscore", String(score));
-    }
-  }, [score, highScore]);
-
-  // Game loop for falling items — runs smoothly on animation frames independent of basket touches
   useEffect(() => {
     if (!isPlaying) {
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-      setFallingItems([]);
       return;
     }
 
     const loop = (timestamp: number) => {
-      // Spawn new item every ~450ms
       if (timestamp - lastSpawnRef.current > 420) {
         lastSpawnRef.current = timestamp;
         const randomItem = LOVE_ITEMS[Math.floor(Math.random() * LOVE_ITEMS.length)];
@@ -283,7 +262,6 @@ export function CatchHeartGame({ days: propDays }: { days?: number }) {
         });
       }
 
-      // Read current basket position from ref (NEVER freezes on finger moves)
       const currentBasket = basketXRef.current;
       const basketLeft = currentBasket - 12;
       const basketRight = currentBasket + 12;
@@ -293,20 +271,24 @@ export function CatchHeartGame({ days: propDays }: { days?: number }) {
       for (const item of itemsRef.current) {
         item.y += item.speed;
 
-        // Catch collision near basket (y between 78% and 92%)
         if (item.y >= 78 && item.y <= 92 && item.x >= basketLeft && item.x <= basketRight) {
           playSound("catch");
-          setScore((s) => s + item.points);
-          // Show romantic compliment randomly
+          const updatedScore = scoreRef.current + item.points;
+          scoreRef.current = updatedScore;
+          setScore(updatedScore);
+          if (updatedScore > highScoreRef.current) {
+            highScoreRef.current = updatedScore;
+            setHighScore(updatedScore);
+            localStorage.setItem("nya_nya_game_highscore", String(updatedScore));
+          }
           if (Math.random() > 0.45) {
             const list = complimentsRef.current;
             const compliment = list[Math.floor(Math.random() * list.length)];
             setFloatingMessage(compliment);
           }
-          continue; // Item caught, remove immediately
+          continue;
         }
 
-        // Only keep if still on screen (strictly cleaned up so no left-drop ghosts)
         if (item.y <= 100) {
           remaining.push(item);
         }
@@ -327,14 +309,13 @@ export function CatchHeartGame({ days: propDays }: { days?: number }) {
   return (
     <div className="game-card">
       <div className="game-header">
-        <span className="game-badge">🎮 NYA NYA'S ROMANTIC ARCADE</span>
+        <span className="game-badge">🎮 NYA NYA&apos;S ROMANTIC ARCADE</span>
         <h2 className="game-title">Catch My Heart 💖</h2>
         <p className="game-subtitle">
           Slide the heart basket to catch all the love falling from the sky!
         </p>
       </div>
 
-      {/* Scoreboard */}
       <div className="game-stats-bar">
         <div className="stat-pill score-pill">
           <span className="stat-label">Score</span>
@@ -344,7 +325,7 @@ export function CatchHeartGame({ days: propDays }: { days?: number }) {
           <span className="stat-label">Time</span>
           <span className="stat-val">{timeLeft}s</span>
         </div>
-        <div className="stat-pill highscore-pill">
+        <div className="stat-pill high-pill">
           <span className="stat-label">Best</span>
           <span className="stat-val">{highScore}</span>
         </div>
@@ -354,7 +335,6 @@ export function CatchHeartGame({ days: propDays }: { days?: number }) {
         <div className="floating-love-message">{floatingMessage}</div>
       )}
 
-      {/* Game Play Area with lovely hand / finger drag support */}
       <div
         ref={containerRef}
         className="game-canvas-area"
@@ -363,40 +343,36 @@ export function CatchHeartGame({ days: propDays }: { days?: number }) {
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
         style={{ touchAction: "none" }}
       >
         {!isPlaying && !gameOver && (
           <div className="game-overlay start-overlay">
-            <div className="overlay-heart-icon">🌸</div>
+            <div className="overlay-heart-icon" aria-hidden="true">🌸</div>
             <h3>Ready, Nya Nya?</h3>
             <p>Catch hearts, roses, rings & strawberries!</p>
-            <button className="play-start-btn" onClick={startGame}>
+            <button type="button" className="play-start-btn" onClick={startGame}>
               Start Catching Love 💕
             </button>
-            <p className="tip-note">💡 On mobile, drag your finger across or use the touch buttons below!</p>
+            <p className="tip-note">💡 Drag your finger smoothly across or use the buttons below!</p>
           </div>
         )}
 
         {gameOver && (
           <div className="game-overlay end-overlay">
-            <div className="overlay-heart-icon">🏆💖</div>
-            <h3>Game Over! You're Amazing!</h3>
+            <div className="overlay-heart-icon" aria-hidden="true">🏆💖</div>
+            <h3>Game Over! You&apos;re Amazing!</h3>
             <p className="final-score-text">
               Nya Nya caught <strong>{score}</strong> points of love!
             </p>
             <p className="love-reward-text">
-              "You caught all my love, but the truth is — my heart was always yours, Nya Nya! ❤️"
+              &ldquo;You caught all my love, but the truth is — my heart was always yours, Nya Nya! ❤️&rdquo;
             </p>
-            <button className="play-start-btn" onClick={startGame}>
+            <button type="button" className="play-start-btn" onClick={startGame}>
               Play Again 🔄
             </button>
           </div>
         )}
 
-        {/* Falling items — each with guaranteed unique key so no freezing or left-drop ghosts */}
         {isPlaying &&
           fallingItems.map((item) => (
             <div
@@ -411,49 +387,49 @@ export function CatchHeartGame({ days: propDays }: { days?: number }) {
             </div>
           ))}
 
-        {/* Basket */}
         <div
           className="game-basket"
           style={{
             left: `${basketX}%`,
-            transition: "none", // Instant response to finger
+            transition: "none",
           }}
         >
           <div className="basket-glow" />
-          <div className="basket-body">🧺💖</div>
+          <div className="basket-body" aria-hidden="true">🧺💖</div>
           <span className="basket-tag">Nya Nya</span>
         </div>
       </div>
 
-      {/* On-screen touch control buttons — hold to glide, lovely haptics */}
       {isPlaying && (
-        <div className="mobile-touch-controls" aria-label="Mobile Controls">
+        <div className="mobile-touch-controls" aria-label="Touch Controls">
           <button
             type="button"
             className="touch-ctrl-btn"
             aria-label="Slide basket left"
-            onPointerDown={(e) => { e.preventDefault(); startHold(-1); }}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              startHold(-1);
+            }}
             onPointerUp={stopHold}
             onPointerLeave={stopHold}
             onPointerCancel={stopHold}
-            onTouchStart={(e) => { e.preventDefault(); startHold(-1); }}
-            onTouchEnd={stopHold}
           >
-            ◀ Hold to Slide
+            ◀ Slide Left
           </button>
-          <div className="touch-drag-hint">👆 or drag finger across game area</div>
+          <div className="touch-drag-hint">👆 or drag finger</div>
           <button
             type="button"
             className="touch-ctrl-btn"
             aria-label="Slide basket right"
-            onPointerDown={(e) => { e.preventDefault(); startHold(1); }}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              startHold(1);
+            }}
             onPointerUp={stopHold}
             onPointerLeave={stopHold}
             onPointerCancel={stopHold}
-            onTouchStart={(e) => { e.preventDefault(); startHold(1); }}
-            onTouchEnd={stopHold}
           >
-            Hold to Slide ▶
+            Slide Right ▶
           </button>
         </div>
       )}
@@ -484,8 +460,34 @@ const MEMORY_PHOTOS = [
 
 const MAX_MEMORY_MOVES = 20;
 
+function createShuffledCards(): CardItem[] {
+  const newCards: CardItem[] = [];
+  MEMORY_PHOTOS.forEach((photo, i) => {
+    newCards.push({
+      id: i * 2,
+      pairId: i,
+      image: photo,
+      isFlipped: false,
+      isMatched: false,
+    });
+    newCards.push({
+      id: i * 2 + 1,
+      pairId: i,
+      image: photo,
+      isFlipped: false,
+      isMatched: false,
+    });
+  });
+
+  for (let i = newCards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [newCards[i], newCards[j]] = [newCards[j], newCards[i]];
+  }
+  return newCards;
+}
+
 export function PhotoMemoryGame({ onWin }: { onWin?: () => void }) {
-  const [cards, setCards] = useState<CardItem[]>([]);
+  const [cards, setCards] = useState<CardItem[]>(createShuffledCards);
   const [flippedIndices, setFlippedIndices] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
   const [matchedPairs, setMatchedPairs] = useState(0);
@@ -493,34 +495,8 @@ export function PhotoMemoryGame({ onWin }: { onWin?: () => void }) {
   const [hasWon, setHasWon] = useState(false);
   const [hasLost, setHasLost] = useState(false);
 
-  // Initialize cards
   const initGame = useCallback(() => {
-    const newCards: CardItem[] = [];
-    MEMORY_PHOTOS.forEach((photo, i) => {
-      // Create 2 cards for each photo
-      newCards.push({
-        id: i * 2,
-        pairId: i,
-        image: photo,
-        isFlipped: false,
-        isMatched: false,
-      });
-      newCards.push({
-        id: i * 2 + 1,
-        pairId: i,
-        image: photo,
-        isFlipped: false,
-        isMatched: false,
-      });
-    });
-
-    // Shuffle
-    for (let i = newCards.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [newCards[i], newCards[j]] = [newCards[j], newCards[i]];
-    }
-
-    setCards(newCards);
+    setCards(createShuffledCards());
     setFlippedIndices([]);
     setMoves(0);
     setMatchedPairs(0);
@@ -528,10 +504,6 @@ export function PhotoMemoryGame({ onWin }: { onWin?: () => void }) {
     setHasWon(false);
     setHasLost(false);
   }, []);
-
-  useEffect(() => {
-    initGame();
-  }, [initGame]);
 
   const handleCardClick = (index: number) => {
     if (isLocked || hasWon || hasLost || moves >= MAX_MEMORY_MOVES) return;
@@ -556,7 +528,6 @@ export function PhotoMemoryGame({ onWin }: { onWin?: () => void }) {
       const secondCard = newCards[secondIdx];
 
       if (firstCard.pairId === secondCard.pairId) {
-        // Matched!
         playSound("match");
         const matchedCards = newCards.map((c, i) =>
           i === firstIdx || i === secondIdx ? { ...c, isMatched: true } : c
@@ -573,12 +544,10 @@ export function PhotoMemoryGame({ onWin }: { onWin?: () => void }) {
           triggerConfetti();
           onWin?.();
         } else if (nextMoves >= MAX_MEMORY_MOVES) {
-          // Out of moves!
           setHasLost(true);
           playSound("miss");
         }
       } else {
-        // Not matched, flip back after 850ms
         setTimeout(() => {
           setCards((prev) =>
             prev.map((c, i) =>
@@ -605,7 +574,7 @@ export function PhotoMemoryGame({ onWin }: { onWin?: () => void }) {
         <span className="game-badge">🧩 SWEET MEMORY MATCH</span>
         <h2 className="game-title">Our Romantic Moments 💕</h2>
         <p className="game-subtitle">
-          Find matching photo pairs of our sweetest memories! You have a limit of 20 moves.
+          Find matching photo pairs of our sweetest memories within 20 moves.
         </p>
       </div>
 
@@ -617,16 +586,16 @@ export function PhotoMemoryGame({ onWin }: { onWin?: () => void }) {
           </span>
         </div>
         <div className="stat-pill">
-          <span className="stat-label">Moves Left</span>
+          <span className="stat-label">Left</span>
           <span className="stat-val">{movesLeft}</span>
         </div>
         <div className="stat-pill highlight-pill">
-          <span className="stat-label">Pairs Matched</span>
+          <span className="stat-label">Pairs</span>
           <span className="stat-val">
             {matchedPairs} / {MEMORY_PHOTOS.length}
           </span>
         </div>
-        <button className="reset-mini-btn" onClick={initGame} title="Restart Game">
+        <button type="button" className="reset-mini-btn" onClick={initGame} title="Restart Game">
           🔄 Restart
         </button>
       </div>
@@ -636,7 +605,7 @@ export function PhotoMemoryGame({ onWin }: { onWin?: () => void }) {
           <div className="win-icon">💍💖🌸</div>
           <h3>You Completed Our Memory Puzzle, Nya Nya!</h3>
           <p>Every single photo is proof of how much I cherish you.</p>
-          <button className="play-start-btn" onClick={initGame}>
+          <button type="button" className="play-start-btn" onClick={initGame}>
             Play Again 🔄
           </button>
         </div>
@@ -646,14 +615,15 @@ export function PhotoMemoryGame({ onWin }: { onWin?: () => void }) {
         <div className="memory-lose-banner">
           <div className="lose-icon">🥺💔</div>
           <h3>Out of Moves! ({MAX_MEMORY_MOVES}/{MAX_MEMORY_MOVES})</h3>
-          <p>Don't be sad, my love! Every sweet moment with you is still safe in my heart. Give it another try!</p>
-          <button className="play-start-btn" onClick={initGame}>
+          <p>
+            Don&apos;t be sad, my love! Every sweet moment with you is still safe in my heart.
+          </p>
+          <button type="button" className="play-start-btn" onClick={initGame}>
             Try Again 🔄
           </button>
         </div>
       )}
 
-      {/* Memory Grid */}
       <div className="memory-cards-grid">
         {cards.map((card, idx) => (
           <div
@@ -664,8 +634,10 @@ export function PhotoMemoryGame({ onWin }: { onWin?: () => void }) {
             onClick={() => handleCardClick(idx)}
             role="button"
             tabIndex={0}
+            aria-label={`Memory card ${idx + 1}`}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
                 handleCardClick(idx);
               }
             }}
@@ -702,19 +674,24 @@ export function RomanticGameCenter({ onCelebrate, days }: { onCelebrate?: () => 
 
   return (
     <div className="romantic-game-center">
-      {/* Game Mode Selector */}
-      <div className="game-mode-nav">
+      <div className="game-mode-nav" role="tablist" aria-label="Choose a game">
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeGame === "catch"}
           className={`game-mode-pill ${activeGame === "catch" ? "active" : ""}`}
           onClick={() => setActiveGame("catch")}
         >
-          <span>🎯</span> Catch Falling Hearts
+          <span aria-hidden="true">🎯</span> Catch Falling Hearts
         </button>
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeGame === "memory"}
           className={`game-mode-pill ${activeGame === "memory" ? "active" : ""}`}
           onClick={() => setActiveGame("memory")}
         >
-          <span>🧩</span> Photo Memory Match (20 Moves)
+          <span aria-hidden="true">🧩</span> Photo Memory Match
         </button>
       </div>
 

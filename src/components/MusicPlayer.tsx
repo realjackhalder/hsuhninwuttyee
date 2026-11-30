@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 
-export function MusicPlayer() {
+interface MusicPlayerProps {
+  compact?: boolean;
+}
+
+export function MusicPlayer({ compact = false }: MusicPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const timerRef = useRef<number | null>(null);
 
   // Romantic chord progression in F Major / D Minor: F, C, Dm, Bb (arpeggios)
   const notes = [
-    // Fmaj: F3, A3, C4, F4, A4
     [174.61, 220.0, 261.63, 349.23, 440.0],
-    // Cmaj: C3, E3, G3, C4, E4
     [130.81, 164.81, 196.0, 261.63, 329.63],
-    // Dmin: D3, F3, A3, D4, F4
     [146.83, 174.61, 220.0, 293.66, 349.23],
-    // Bbmaj: Bb2, D3, F3, Bb3, D4
     [116.54, 146.83, 174.61, 233.08, 293.66],
   ];
 
@@ -26,7 +26,6 @@ export function MusicPlayer() {
     osc.type = "sine";
     osc.frequency.setValueAtTime(freq, time);
 
-    // Warm soft bell / electric piano envelope
     gain.gain.setValueAtTime(0.0001, time);
     gain.gain.exponentialRampToValueAtTime(0.08, time + 0.05);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + 2.5);
@@ -98,25 +97,27 @@ export function MusicPlayer() {
   }, []);
 
   return (
-    <div className="floating-music-control">
-      <button
-        className={`music-btn ${isPlaying ? "playing" : ""}`}
-        onClick={toggleMusic}
-        title={isPlaying ? "Mute Romantic Music" : "Play Romantic Music"}
-        aria-label="Toggle romantic background music"
-      >
-        <span className="music-icon">{isPlaying ? "🎵" : "🔈"}</span>
-        <span className="music-text">
-          {isPlaying ? "Music Playing" : "Play Music"}
-        </span>
-        {isPlaying && (
-          <div className="equalizer-bars" aria-hidden="true">
-            <span className="bar bar-1"></span>
-            <span className="bar bar-2"></span>
-            <span className="bar bar-3"></span>
-          </div>
-        )}
-      </button>
-    </div>
+    <button
+      type="button"
+      className={`music-btn ${compact ? "compact" : ""} ${isPlaying ? "playing" : ""}`}
+      onClick={toggleMusic}
+      title={isPlaying ? "Mute Romantic Music" : "Play Romantic Music"}
+      aria-label={isPlaying ? "Mute romantic background music" : "Play romantic background music"}
+      aria-pressed={isPlaying}
+    >
+      <span className="music-icon" aria-hidden="true">
+        {isPlaying ? "🎵" : "🎶"}
+      </span>
+      <span className="music-text">
+        {compact ? (isPlaying ? "Playing" : "Music") : isPlaying ? "Playing" : "Play Music"}
+      </span>
+      {isPlaying && (
+        <div className="equalizer-bars" aria-hidden="true">
+          <span className="bar bar-1"></span>
+          <span className="bar bar-2"></span>
+          <span className="bar bar-3"></span>
+        </div>
+      )}
+    </button>
   );
 }

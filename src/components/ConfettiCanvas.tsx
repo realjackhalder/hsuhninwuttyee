@@ -14,11 +14,6 @@ interface Particle {
   vr: number;
 }
 
-export function triggerConfetti() {
-  const event = new CustomEvent("trigger-love-confetti");
-  window.dispatchEvent(event);
-}
-
 export function ConfettiCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -41,16 +36,15 @@ export function ConfettiCanvas() {
 
     const particles: Particle[] = [];
     const colors = [
-      "#ff0a54",
-      "#ff477e",
-      "#ff7096",
-      "#ff85a1",
-      "#fbb1bd",
-      "#ffd166",
-      "#06d6a0",
-      "#118ab2",
-      "#7209b7",
-      "#f72585",
+      "#d85175",
+      "#e6557b",
+      "#ef8ba4",
+      "#f6b7c7",
+      "#d89b7c",
+      "#f2c6a0",
+      "#c13258",
+      "#9e2144",
+      "#f4a2b8",
     ];
 
     const spawnBurst = (originX: number, originY: number, count = 80) => {
@@ -66,7 +60,7 @@ export function ConfettiCanvas() {
           vy: Math.sin(angle) * speed - 3,
           alpha: 1,
           decay: 0.008 + Math.random() * 0.012,
-          shape: Math.random() > 0.4 ? "heart" : Math.random() > 0.5 ? "circle" : "star",
+          shape: Math.random() > 0.35 ? "heart" : Math.random() > 0.5 ? "circle" : "star",
           rotation: Math.random() * Math.PI * 2,
           vr: (Math.random() - 0.5) * 0.2,
         });
@@ -74,7 +68,6 @@ export function ConfettiCanvas() {
     };
 
     const handleTrigger = () => {
-      // Multiple bursts across screen
       spawnBurst(width * 0.3, height * 0.4, 70);
       spawnBurst(width * 0.7, height * 0.4, 70);
       spawnBurst(width * 0.5, height * 0.3, 100);
@@ -99,8 +92,8 @@ export function ConfettiCanvas() {
         const p = particles[i];
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.18; // gravity
-        p.vx *= 0.98; // air resistance
+        p.vy += 0.18;
+        p.vx *= 0.98;
         p.rotation += p.vr;
         p.alpha -= p.decay;
 

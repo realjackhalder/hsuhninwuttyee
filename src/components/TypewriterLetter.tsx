@@ -36,17 +36,16 @@ export function TypewriterLetter({ days: propDays }: TypewriterLetterProps) {
   const [displayedLines, setDisplayedLines] = useState<string[]>([]);
   const [currentLineIndex, setCurrentLineIndex] = useState(0);
   const [currentCharIndex, setCurrentCharIndex] = useState(0);
-  const [isFinished, setIsFinished] = useState(false);
+
+  const isFinished = currentLineIndex >= loveLetterLines.length;
 
   useEffect(() => {
     if (currentLineIndex >= loveLetterLines.length) {
-      setIsFinished(true);
       return;
     }
 
     const currentFullLine = loveLetterLines[currentLineIndex] ?? "";
 
-    // If it's an empty paragraph line, push it immediately and advance
     if (currentFullLine.length === 0) {
       const timeout = setTimeout(() => {
         setDisplayedLines((prev) => {
@@ -56,7 +55,7 @@ export function TypewriterLetter({ days: propDays }: TypewriterLetterProps) {
         });
         setCurrentLineIndex((idx) => idx + 1);
         setCurrentCharIndex(0);
-      }, 150);
+      }, 130);
       return () => clearTimeout(timeout);
     }
 
@@ -68,14 +67,13 @@ export function TypewriterLetter({ days: propDays }: TypewriterLetterProps) {
           return next;
         });
         setCurrentCharIndex((c) => c + 1);
-      }, 30);
+      }, 26);
       return () => clearTimeout(timeout);
     } else {
-      // Line is fully typed, pause before next line
       const timeout = setTimeout(() => {
         setCurrentLineIndex((idx) => idx + 1);
         setCurrentCharIndex(0);
-      }, 250);
+      }, 220);
       return () => clearTimeout(timeout);
     }
   }, [currentLineIndex, currentCharIndex, loveLetterLines]);
@@ -84,13 +82,18 @@ export function TypewriterLetter({ days: propDays }: TypewriterLetterProps) {
     setDisplayedLines([]);
     setCurrentLineIndex(0);
     setCurrentCharIndex(0);
-    setIsFinished(false);
+  };
+
+  const revealFullLetter = () => {
+    setDisplayedLines([...loveLetterLines]);
+    setCurrentLineIndex(loveLetterLines.length);
+    setCurrentCharIndex(0);
   };
 
   return (
     <div className="typewriter-container">
       <div className="typewriter-paper">
-        <div className="paper-pin">🌹</div>
+        <div className="paper-pin" aria-hidden="true">🌹</div>
         <div className="paper-content">
           {displayedLines.map((rawLine, idx) => {
             const line = rawLine ?? "";
@@ -118,15 +121,28 @@ export function TypewriterLetter({ days: propDays }: TypewriterLetterProps) {
           )}
         </div>
 
-        {isFinished && (
-          <div className="letter-footer-action">
-            <button className="btn-replay" onClick={restartTyping} title="Replay love letter animation">
-              <span className="btn-replay-icon">💌</span>
+        <div className="letter-footer-action">
+          {isFinished ? (
+            <button
+              type="button"
+              className="btn-replay"
+              onClick={restartTyping}
+              title="Replay love letter animation"
+            >
+              <span className="btn-replay-icon" aria-hidden="true">💌</span>
               <span className="btn-replay-text">Replay Love Letter</span>
-              <span className="btn-replay-sparkle">✨</span>
+              <span className="btn-replay-sparkle" aria-hidden="true">✨</span>
             </button>
-          </div>
-        )}
+          ) : (
+            <button
+              type="button"
+              className="btn-reveal-letter"
+              onClick={revealFullLetter}
+            >
+              Read Full Letter ✨
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

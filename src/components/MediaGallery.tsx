@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { getAnniversaryDays } from "../utils/anniversary";
 
 interface MediaItem {
@@ -7,6 +7,8 @@ interface MediaItem {
   src: string;
   title: string;
   subtitle: string;
+  isNew?: boolean;
+  badge?: string;
 }
 
 const NEW_MEMORIES: string[] = [
@@ -62,12 +64,12 @@ const ALL_PHOTOS: string[] = [
 
 const NEW_MEMORY_META: Record<string, { badge: string; title: string; subtitle: string }> = {
   "IMG_NewMemory_Filmstrip_Kiss.jpeg": {
-    badge: "✨ NEW • Filmstrip Kiss ✨",
+    badge: "✨ NEW • Filmstrip Kiss",
     title: "Our Photobytes Studio Filmstrip 💋",
     subtitle: "Four perfect frames — your sweetest kisses, my favorite memory. I’ll treasure this forever, Nya Nya 💖",
   },
   "IMG_NewMemory_Elevator_Love.jpeg": {
-    badge: "🌹 NEW • Elevator Love 🌹",
+    badge: "🌹 NEW • Elevator Love",
     title: "Our Cozy Elevator Story 🏩💕",
     subtitle: "Flowers, cuddles, giggles & your red beret — every corner with you feels like home 💌",
   },
@@ -95,52 +97,63 @@ export function MediaGallery({ days: propDays }: { days?: number }) {
   const [selectedMedia, setSelectedMedia] = useState<MediaItem | null>(null);
   const [likes, setLikes] = useState<Record<string, number>>({});
 
-  const videos: MediaItem[] = [
-    {
-      id: "v1",
-      type: "video",
-      src: "/pics/7F2A5C2E-FF4C-430F-8473-49CBF67796D3.MOV",
-      title: "Our Sweet Journey Video 🎥",
-      subtitle: "A precious video memory of our time together",
-    },
-    {
-      id: "v2",
-      type: "video",
-      src: "/pics/album_UTW006B28vef_output (1).mov",
-      title: "Our Love Album Story 💕",
-      subtitle: "Capturing the magic and joy of our love",
-    },
-  ];
+  const videos: MediaItem[] = useMemo(
+    () => [
+      {
+        id: "v1",
+        type: "video",
+        src: "/pics/7F2A5C2E-FF4C-430F-8473-49CBF67796D3.MOV",
+        title: "Our Sweet Journey Video 🎥",
+        subtitle: "A precious video memory of our time together",
+      },
+      {
+        id: "v2",
+        type: "video",
+        src: "/pics/album_UTW006B28vef_output (1).mov",
+        title: "Our Love Album Story 💕",
+        subtitle: "Capturing the magic and joy of our love",
+      },
+    ],
+    []
+  );
 
-  const photoItems: MediaItem[] = ALL_PHOTOS.map((filename, i) => {
-    const newMeta = NEW_MEMORY_META[filename];
-    if (newMeta) {
-      return {
-        id: `p-${i}`,
-        type: "photo" as const,
-        src: `/pics/${filename}`,
-        title: newMeta.title,
-        subtitle: newMeta.subtitle,
-        isNew: true as const,
-        badge: newMeta.badge,
-      } as MediaItem & { isNew?: boolean; badge?: string };
-    }
-    return {
-      id: `p-${i}`,
-      type: "photo" as const,
-      src: `/pics/${filename}`,
-      title: `Nya Nya & Jack • Memory #${i + 1}`,
-      subtitle: romanticCaptions[i % romanticCaptions.length],
-    } as MediaItem & { isNew?: boolean; badge?: string };
-  });
+  const photoItems: MediaItem[] = useMemo(
+    () =>
+      ALL_PHOTOS.map((filename, i) => {
+        const newMeta = NEW_MEMORY_META[filename];
+        if (newMeta) {
+          return {
+            id: `p-${i}`,
+            type: "photo" as const,
+            src: `/pics/${filename}`,
+            title: newMeta.title,
+            subtitle: newMeta.subtitle,
+            isNew: true,
+            badge: newMeta.badge,
+          };
+        }
+        return {
+          id: `p-${i}`,
+          type: "photo" as const,
+          src: `/pics/${filename}`,
+          title: `Nya Nya & Jack • Memory #${i + 1}`,
+          subtitle: romanticCaptions[i % romanticCaptions.length],
+        };
+      }),
+    [romanticCaptions]
+  );
 
-  const allMedia: MediaItem[] = [...videos, ...photoItems];
+  const allMedia: MediaItem[] = useMemo(() => [...videos, ...photoItems], [videos, photoItems]);
 
-  const filteredMedia = allMedia.filter((item) => {
-    if (filter === "photos") return item.type === "photo";
-    if (filter === "videos") return item.type === "video";
-    return true;
-  });
+  const filteredMedia = useMemo(
+    () =>
+      allMedia.filter((item) => {
+        if (filter === "photos") return item.type === "photo";
+        if (filter === "videos") return item.type === "video";
+        return true;
+      }),
+    [allMedia, filter]
+  );
 
   const handleLike = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -150,33 +163,41 @@ export function MediaGallery({ days: propDays }: { days?: number }) {
     }));
   };
 
-  const openLightbox = (item: MediaItem) => {
-    setSelectedMedia(item);
-  };
-
-  const closeLightbox = () => {
-    setSelectedMedia(null);
-  };
+  const openLightbox = (item: MediaItem) => setSelectedMedia(item);
+  const closeLightbox = useCallback(() => setSelectedMedia(null), []);
 
   const currentIndex = selectedMedia
     ? filteredMedia.findIndex((m) => m.id === selectedMedia.id)
     : -1;
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
+    if (filteredMedia.length === 0) return;
     if (currentIndex >= 0 && currentIndex < filteredMedia.length - 1) {
       setSelectedMedia(filteredMedia[currentIndex + 1]);
     } else {
       setSelectedMedia(filteredMedia[0]);
     }
-  };
+  }, [currentIndex, filteredMedia]);
 
-  const handlePrev = () => {
+  const handlePrev = useCallback(() => {
+    if (filteredMedia.length === 0) return;
     if (currentIndex > 0) {
       setSelectedMedia(filteredMedia[currentIndex - 1]);
     } else {
       setSelectedMedia(filteredMedia[filteredMedia.length - 1]);
     }
-  };
+  }, [currentIndex, filteredMedia]);
+
+  useEffect(() => {
+    if (!selectedMedia) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeLightbox();
+      else if (e.key === "ArrowRight") handleNext();
+      else if (e.key === "ArrowLeft") handlePrev();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedMedia, closeLightbox, handleNext, handlePrev]);
 
   return (
     <div className="media-gallery-section">
@@ -184,60 +205,82 @@ export function MediaGallery({ days: propDays }: { days?: number }) {
         <span className="gallery-badge">📸 OUR PRECIOUS MEMORIES</span>
         <h2 className="gallery-title">{days} Days of Pure Happiness</h2>
         <p className="gallery-subtitle">
-          Every photo and video tells the story of our love. Dedicated to my dearest Nya Nya.
-          <br />
-          <span className="new-memories-highlight">💖 2 New Lovely Memories Added — Our Filmstrip Kiss & Elevator Love! 💖</span>
+          Every photo and video tells the story of our love, dedicated to my dearest Nya Nya.
         </p>
 
-        {/* ✨ Featured New Memories — Lovely Spotlight */}
-        <div className="new-memories-spotlight">
-          <h3 className="spotlight-heading">💘 New Lovely Memories — Just For You, Nya Nya 💘</h3>
-          <p className="spotlight-sub">Tap any photo to view full-screen 💕</p>
-          <div className="spotlight-grid">
-            {photoItems.filter((p) => (p as unknown as { isNew?: boolean }).isNew).map((photo) => (
-              <div
-                key={photo.id}
-                className="spotlight-card"
-                onClick={() => openLightbox(photo)}
-              >
-                <div className="spotlight-ribbon">{(photo as unknown as { badge?: string }).badge}</div>
-                <div className="spotlight-img-wrap">
-                  <img src={photo.src} alt={photo.title} className="spotlight-img" loading="eager" />
-                  <div className="spotlight-heart-float" aria-hidden>💖</div>
-                </div>
-                <div className="spotlight-info">
-                  <h4>{photo.title}</h4>
-                  <p>{photo.subtitle}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Filter pills */}
-        <div className="gallery-filters">
+        {/* Segmented Filter Control */}
+        <div className="gallery-filters" role="tablist" aria-label="Filter memories">
           <button
+            type="button"
+            role="tab"
+            aria-selected={filter === "all"}
             className={`filter-btn ${filter === "all" ? "active" : ""}`}
             onClick={() => setFilter("all")}
           >
-            All Moments ({allMedia.length})
+            All ({allMedia.length})
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={filter === "photos"}
             className={`filter-btn ${filter === "photos" ? "active" : ""}`}
             onClick={() => setFilter("photos")}
           >
             Photos ({photoItems.length})
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={filter === "videos"}
             className={`filter-btn ${filter === "videos" ? "active" : ""}`}
             onClick={() => setFilter("videos")}
           >
-            Videos (2) 🎬
+            Videos ({videos.length})
           </button>
         </div>
       </div>
 
-      {/* Featured Videos Highlight if filter is all or videos */}
+      {/* Featured New Memories Spotlight */}
+      {(filter === "all" || filter === "photos") && (
+        <div className="new-memories-spotlight">
+          <div className="spotlight-header-row">
+            <span className="spotlight-pill">✨ Featured Keepsakes</span>
+            <h3 className="spotlight-heading">New Lovely Memories — Just For You</h3>
+            <p className="spotlight-sub">Tap any frame to view full-screen 💕</p>
+          </div>
+          <div className="spotlight-grid">
+            {photoItems
+              .filter((p) => p.isNew)
+              .map((photo) => (
+                <div
+                  key={photo.id}
+                  className="spotlight-card"
+                  onClick={() => openLightbox(photo)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      openLightbox(photo);
+                    }
+                  }}
+                >
+                  <div className="spotlight-ribbon">{photo.badge}</div>
+                  <div className="spotlight-img-wrap">
+                    <img src={photo.src} alt={photo.title} className="spotlight-img" loading="eager" />
+                    <div className="spotlight-heart-float" aria-hidden="true">💖</div>
+                  </div>
+                  <div className="spotlight-info">
+                    <h4>{photo.title}</h4>
+                    <p>{photo.subtitle}</p>
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
+
+      {/* Featured Videos */}
       {(filter === "all" || filter === "videos") && (
         <div className="featured-videos-banner">
           <h3 className="section-mini-heading">🎥 Watch Our Love Videos</h3>
@@ -265,19 +308,24 @@ export function MediaGallery({ days: propDays }: { days?: number }) {
         </div>
       )}
 
-      {/* Photo Grid / Masonry Cards */}
+      {/* Photo Grid */}
       {(filter === "all" || filter === "photos") && (
         <div className="photos-masonry-grid">
-          {photoItems.map((photo) => {
-            const isNew = (photo as unknown as { isNew?: boolean }).isNew;
-            const badge = (photo as unknown as { badge?: string }).badge;
-            return (
+          {photoItems.map((photo) => (
             <div
               key={photo.id}
-              className={`photo-polaroid-card ${isNew ? "is-new-memory" : ""}`}
+              className={`photo-polaroid-card ${photo.isNew ? "is-new-memory" : ""}`}
               onClick={() => openLightbox(photo)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  openLightbox(photo);
+                }
+              }}
             >
-              {isNew && <div className="polaroid-new-badge">{badge}</div>}
+              {photo.isNew && <div className="polaroid-new-badge">{photo.badge}</div>}
               <div className="polaroid-image-wrap">
                 <img
                   src={photo.src}
@@ -286,9 +334,11 @@ export function MediaGallery({ days: propDays }: { days?: number }) {
                   className="polaroid-img"
                 />
                 <button
+                  type="button"
                   className="like-heart-btn"
                   onClick={(e) => handleLike(photo.id, e)}
                   title="Send love"
+                  aria-label={`Like ${photo.title}`}
                 >
                   ❤️ {likes[photo.id] || ""}
                 </button>
@@ -298,8 +348,7 @@ export function MediaGallery({ days: propDays }: { days?: number }) {
                 <span className="caption-tag">Nya Nya 💕</span>
               </div>
             </div>
-            );
-          })}
+          ))}
         </div>
       )}
 
@@ -307,14 +356,14 @@ export function MediaGallery({ days: propDays }: { days?: number }) {
       {selectedMedia && (
         <div className="lightbox-overlay" onClick={closeLightbox}>
           <div className="lightbox-content" onClick={(e) => e.stopPropagation()}>
-            <button className="lightbox-close-btn" onClick={closeLightbox} aria-label="Close">
+            <button type="button" className="lightbox-close-btn" onClick={closeLightbox} aria-label="Close">
               ✕
             </button>
 
-            <button className="lightbox-nav-btn prev-btn" onClick={handlePrev} aria-label="Previous">
+            <button type="button" className="lightbox-nav-btn prev-btn" onClick={handlePrev} aria-label="Previous">
               ‹
             </button>
-            <button className="lightbox-nav-btn next-btn" onClick={handleNext} aria-label="Next">
+            <button type="button" className="lightbox-nav-btn next-btn" onClick={handleNext} aria-label="Next">
               ›
             </button>
 
@@ -342,6 +391,7 @@ export function MediaGallery({ days: propDays }: { days?: number }) {
                 <p>{selectedMedia.subtitle}</p>
               </div>
               <button
+                type="button"
                 className="lightbox-like-btn"
                 onClick={(e) => handleLike(selectedMedia.id, e)}
               >
