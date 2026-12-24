@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { LoveTreeCanvas } from "./components/LoveTreeCanvas";
 import { AnniversaryClock } from "./components/AnniversaryClock";
 import { Letters } from "./components/Letters";
+import { FeaturedLetter } from "./components/FeaturedLetter";
 import { FlowerPuppyGame } from "./components/FlowerPuppyGame";
 import { MediaGallery } from "./components/MediaGallery";
 import { MusicPlayer } from "./components/MusicPlayer";
@@ -136,6 +137,10 @@ export default function App() {
                 </section>
                 <AnniversaryClock timeElapsed={timeElapsed} />
               </div>
+
+              <HeartDivider />
+
+              <FeaturedLetter onOpenAll={() => goTo("letters")} />
 
               <PawDivider />
 

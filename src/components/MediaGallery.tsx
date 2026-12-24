@@ -43,6 +43,8 @@ const HIGHLIGHTS: Record<string, { badge: string; title: string; subtitle: strin
 };
 
 const CUSTOM_CAPTIONS: Record<string, { title: string; subtitle: string }> = {
+  "IMG_Letter620_Swing.jpg": { title: "Beach swings", subtitle: "Two swings, side by side, and a heart that skipped a beat." },
+  "IMG_Letter620_LazyRiver.jpg": { title: "Lazy river day", subtitle: "A wet ponytail, a splash of sun, and my favorite person." },
   "IMG_0569.jpeg": { title: "Roses for Suzy", subtitle: "A bouquet, a bright smile and a little bit of magic." },
   "IMG_0570.jpeg": { title: "Roses for Suzy", subtitle: "Even the flowers can't compete with that smile." },
   "IMG_0618.jpeg": { title: "Waterfall wall", subtitle: "A peace sign, a kiss on the cheek, a perfect day." },
@@ -58,6 +60,8 @@ const CUSTOM_CAPTIONS: Record<string, { title: string; subtitle: string }> = {
 };
 
 const PHOTO_FILES: string[] = [
+  "IMG_Letter620_Swing.jpg",
+  "IMG_Letter620_LazyRiver.jpg",
   "IMG_NewMemory_Polaroid_Together.jpeg",
   "IMG_NewMemory_BoyfriendDay_Note.jpeg",
   "IMG_NewMemory_Filmstrip_Kiss.jpeg",

@@ -518,6 +518,35 @@
 .timeline-list p { color: var(--text-muted); font-size: 14px; }
 .timeline-list .is-now .t-dot { background: var(--red); border-color: transparent; box-shadow: 0 0 0 5px rgba(214, 40, 63, 0.25); }
 
+/* ── Featured letter (home) ───────────────────────────────── */
+.featured-grid { display: grid; gap: 22px; grid-template-columns: 1fr; margin-top: 18px; }
+.featured-photos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-content: start; }
+.featured-photo {
+  position: relative;
+  margin: 0;
+  padding: 8px 8px 12px;
+  border-radius: 6px;
+  background: var(--cream);
+  box-shadow: 0 16px 28px -14px #000;
+}
+.featured-photo--1 { transform: rotate(-2deg); }
+.featured-photo--2 { transform: rotate(2deg); margin-top: 14px; }
+.featured-photo img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 3px; }
+.featured-photo figcaption { margin-top: 8px; text-align: center; font-family: var(--script); font-size: 17px; line-height: 1.2; color: #5a3a2a; }
+.featured-greeting { font-family: var(--heading); font-size: clamp(22px, 3.4vw, 28px); font-weight: 700; line-height: 1.6; color: var(--gold); margin-bottom: 10px; }
+.featured-body { position: relative; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+.featured-body.is-collapsed { max-height: 15.5em; }
+.featured-body.is-collapsed::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 6em;
+  background: linear-gradient(180deg, transparent, #0d2e25);
+  pointer-events: none;
+}
+.featured-sign { display: flex; align-items: center; gap: 10px; font-family: var(--heading); font-size: 26px; font-weight: 700; color: var(--pink); }
+.featured-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
 /* ── Letters ──────────────────────────────────────────────── */
 .letters { display: flex; flex-direction: column; gap: 26px; }
 
@@ -1052,6 +1081,7 @@
 
 /* Tablets: iPad Pro 11″ portrait and up */
 @media (min-width: 768px) {
+  .featured-grid { gap: 26px; }
   .content { padding: 32px max(28px, var(--safe-right)) 48px max(28px, var(--safe-left)); }
   .nav-row { padding-left: max(28px, var(--safe-left)); padding-right: max(28px, var(--safe-right)); }
   .tab { min-height: 44px; padding: 10px 18px; }
@@ -1077,6 +1107,7 @@
 
 /* iPad Pro 12.9/13″ portrait, iPad Pro 11″ landscape and up */
 @media (min-width: 1024px) {
+  .featured-grid { grid-template-columns: minmax(300px, 38%) 1fr; gap: 32px; }
   .home-grid { grid-template-columns: 1.05fr 1fr; align-items: stretch; }
   .timeline-list { grid-template-columns: repeat(4, 1fr); }
   .timeline-list li { flex-direction: column; }
@@ -1138,6 +1169,10 @@
 
 /* Galaxy S26 Ultra portrait (and other ≤480px phones) */
 @media (max-width: 480px) {
+  .featured-photos { gap: 10px; }
+  .featured-photo { padding: 6px 6px 10px; }
+  .featured-photo figcaption { font-size: 14px; }
+  .featured-body.is-collapsed { max-height: 14em; }
   .content { padding: 18px max(12px, var(--safe-right)) 28px max(12px, var(--safe-left)); }
   .nav-row { padding: 2px 12px 8px; }
   .card { padding: 18px 16px; }
