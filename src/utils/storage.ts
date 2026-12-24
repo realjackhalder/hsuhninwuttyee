@@ -1,14 +1,13 @@
 /**
  * Client-side persistence layer (localStorage).
- * Keeps photo likes, game high scores, and Christmas wishes saved across reloads.
+ * Keeps photo likes, the garden game's best score, and Christmas wishes across reloads.
+ * (Key names keep their original prefix so saved likes and wishes survive the redesign.)
  */
 
 const KEYS = {
   likes: "suzy_christmas_likes_v1",
-  giftRushBest: "suzy_gift_rush_best_v1",
-  slideBestMoves: "suzy_slide_puzzle_best_v1",
-  quizBestScore: "suzy_christmas_quiz_best_v1",
   wishes: "suzy_christmas_wishes_v1",
+  gardenBest: "suzy_flower_garden_best_v1",
 } as const;
 
 export interface WishItem {
@@ -25,7 +24,7 @@ const DEFAULT_WISHES: WishItem[] = [
   },
   {
     id: "seed-2",
-    text: "More cozy coffee dates, giggles, and filmstrip kisses together 💕",
+    text: "More cozy coffee dates, giggles, and puppy cuddles together 🐶",
     createdAt: "Christmas Eve",
   },
 ];
@@ -56,28 +55,13 @@ export function saveLikes(likes: Record<string, number>): void {
   safeWrite(KEYS.likes, likes);
 }
 
-export function loadGiftRushBest(): number {
-  return safeRead<number>(KEYS.giftRushBest, 0);
+/** Fewest moves needed to finish the garden (0 = never finished). */
+export function loadGardenBest(): number {
+  return safeRead<number>(KEYS.gardenBest, 0);
 }
 
-export function saveGiftRushBest(score: number): void {
-  safeWrite(KEYS.giftRushBest, score);
-}
-
-export function loadSlideBestMoves(): Record<string, number> {
-  return safeRead<Record<string, number>>(KEYS.slideBestMoves, {});
-}
-
-export function saveSlideBestMoves(map: Record<string, number>): void {
-  safeWrite(KEYS.slideBestMoves, map);
-}
-
-export function loadQuizBestScore(): number {
-  return safeRead<number>(KEYS.quizBestScore, 0);
-}
-
-export function saveQuizBestScore(score: number): void {
-  safeWrite(KEYS.quizBestScore, score);
+export function saveGardenBest(moves: number): void {
+  safeWrite(KEYS.gardenBest, moves);
 }
 
 export function loadWishes(): WishItem[] {

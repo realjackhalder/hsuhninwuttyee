@@ -10,6 +10,8 @@ interface AnniversaryClockProps {
   timeElapsed?: AnniversaryTime;
 }
 
+const pad = (n: number) => String(n).padStart(2, "0");
+
 export function AnniversaryClock({ timeElapsed: propTime }: AnniversaryClockProps) {
   const liveTime = useAnniversaryTime();
   const timeElapsed = propTime ?? liveTime;
@@ -19,108 +21,73 @@ export function AnniversaryClock({ timeElapsed: propTime }: AnniversaryClockProp
   const nextAnniv = getNextAnniversaryCountdown(now, timeElapsed.timeZone);
 
   return (
-    <section className="anniversary-clock-card glass-surface" aria-label="Live Anniversary and Holiday Counter">
-      <div className="clock-header">
-        <span className="clock-tag">🎄 OUR LOVE STORY</span>
-        <h2 className="clock-title">Suzy, I have loved you for</h2>
-        <p className="clock-subtitle">Every sparkling moment since April 14, 2025</p>
+    <section className="clock card" aria-label="Live day counter and holiday countdowns">
+      <span className="eyebrow">🐾 Our love story</span>
+      <h2 className="clock-title">Suzy, I have loved you for</h2>
+      <p className="clock-sub">Every sparkling moment since April 14, 2025</p>
+
+      <div className="clock-days">
+        <span className="clock-days-num">{timeElapsed.days}</span>
+        <span className="clock-days-lbl">days together</span>
       </div>
 
-      <div className="clock-grid">
-        <div className="clock-unit-box main-highlight">
-          <div className="clock-number">{timeElapsed.days}</div>
-          <div className="clock-label">DAYS TOGETHER</div>
-          <span className="unit-sparkle" aria-hidden="true">🌹</span>
+      <div className="clock-hms">
+        <div className="clock-unit">
+          <b>{pad(timeElapsed.hours)}</b>
+          <span>hours</span>
         </div>
-
-        <div className="clock-separator" aria-hidden="true">:</div>
-
-        <div className="clock-sub-units">
-          <div className="clock-unit-box">
-            <div className="clock-number">
-              {String(timeElapsed.hours).padStart(2, "0")}
-            </div>
-            <div className="clock-label">HOURS</div>
-          </div>
-
-          <div className="clock-separator" aria-hidden="true">:</div>
-
-          <div className="clock-unit-box">
-            <div className="clock-number">
-              {String(timeElapsed.minutes).padStart(2, "0")}
-            </div>
-            <div className="clock-label">MINUTES</div>
-          </div>
-
-          <div className="clock-separator" aria-hidden="true">:</div>
-
-          <div className="clock-unit-box">
-            <div className="clock-number accent-glow">
-              {String(timeElapsed.seconds).padStart(2, "0")}
-            </div>
-            <div className="clock-label">SECONDS</div>
-          </div>
+        <div className="clock-unit">
+          <b>{pad(timeElapsed.minutes)}</b>
+          <span>minutes</span>
+        </div>
+        <div className="clock-unit">
+          <b className="tick">{pad(timeElapsed.seconds)}</b>
+          <span>seconds</span>
         </div>
       </div>
 
-      {/* Live Countdown to 2nd Year (Next) Anniversary */}
-      <div className="next-anniv-countdown-card">
-        <div className="next-anniv-header">
-          <span className="next-anniv-badge">
-            💍 Countdown to Our {nextAnniv.ordinal} Year Anniversary
-          </span>
-          <span className="next-anniv-date">{nextAnniv.dateLabel}</span>
-        </div>
-
-        {nextAnniv.isAnniversaryDay ? (
-          <p className="next-anniv-celebrate">
-            🥂 Happy {nextAnniv.ordinal} Year Anniversary, my dearest Suzy! 💖
-          </p>
-        ) : (
-          <>
-            <div className="next-anniv-grid">
-              <div className="next-anniv-unit">
-                <span className="next-anniv-num">{nextAnniv.daysLeft}</span>
-                <span className="next-anniv-lbl">Days</span>
-              </div>
-              <div className="next-anniv-unit">
-                <span className="next-anniv-num">{String(nextAnniv.hoursLeft).padStart(2, "0")}</span>
-                <span className="next-anniv-lbl">Hrs</span>
-              </div>
-              <div className="next-anniv-unit">
-                <span className="next-anniv-num">{String(nextAnniv.minutesLeft).padStart(2, "0")}</span>
-                <span className="next-anniv-lbl">Min</span>
-              </div>
-              <div className="next-anniv-unit">
-                <span className="next-anniv-num accent-sec">{String(nextAnniv.secondsLeft).padStart(2, "0")}</span>
-                <span className="next-anniv-lbl">Sec</span>
-              </div>
-            </div>
-
-            <div className="next-anniv-progress-wrap" aria-label={`${nextAnniv.progressPercent}% of the way to our ${nextAnniv.ordinal} anniversary`}>
-              <div className="next-anniv-progress-track">
-                <div
-                  className="next-anniv-progress-fill"
-                  style={{ width: `${nextAnniv.progressPercent}%` }}
-                />
-              </div>
-              <span className="next-anniv-progress-text">
-                {nextAnniv.progressPercent.toFixed(1)}% of the way to Year {nextAnniv.yearNumber} ✨
-              </span>
-            </div>
-          </>
-        )}
-      </div>
-
-      <div className="holiday-pills-row">
-        <div className="xmas-countdown-pill">
+      <div className="countdown-pills">
+        <div className="pill pill--red">
           <span aria-hidden="true">🎅</span>
           <span>{xmas.label}</span>
         </div>
-        <div className="newyear-countdown-pill">
+        <div className="pill pill--gold">
           <span aria-hidden="true">🎆</span>
           <span>{newYear.label}</span>
         </div>
+      </div>
+
+      <div className="anniv-box">
+        <div className="anniv-head">
+          <span>💍 Countdown to our {nextAnniv.ordinal} anniversary</span>
+          <em>{nextAnniv.dateLabel}</em>
+        </div>
+
+        {nextAnniv.isAnniversaryDay ? (
+          <p className="anniv-celebrate">🥂 Happy {nextAnniv.ordinal} anniversary, my dearest Suzy! 💖</p>
+        ) : (
+          <>
+            <div className="anniv-grid">
+              <div><b>{nextAnniv.daysLeft}</b><span>days</span></div>
+              <div><b>{pad(nextAnniv.hoursLeft)}</b><span>hrs</span></div>
+              <div><b>{pad(nextAnniv.minutesLeft)}</b><span>min</span></div>
+              <div><b className="tick">{pad(nextAnniv.secondsLeft)}</b><span>sec</span></div>
+            </div>
+            <div
+              className="anniv-progress"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={nextAnniv.progressPercent}
+              aria-label={`${nextAnniv.progressPercent}% of the way to our ${nextAnniv.ordinal} anniversary`}
+            >
+              <div className="anniv-progress-fill" style={{ width: `${nextAnniv.progressPercent}%` }} />
+            </div>
+            <p className="anniv-progress-text">
+              {nextAnniv.progressPercent.toFixed(1)}% of the way to year {nextAnniv.yearNumber} ✨
+            </p>
+          </>
+        )}
       </div>
     </section>
   );

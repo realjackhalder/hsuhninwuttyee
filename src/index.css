@@ -1,80 +1,66 @@
 /* ═══════════════════════════════════════════════════════════
-   index.css — Christmas Twilight & Liquid Glass Design Tokens
-   Crafted for Samsung Galaxy S26 Ultra, iPad Pro, & Desktop
+   index.css — design tokens + base reset
+   Cozy evergreen Christmas night · candy-cane red · warm gold
    ═══════════════════════════════════════════════════════════ */
 
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Dancing+Script:wght@600;700&family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Noto+Sans+Myanmar:wght@400;500;600&family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600&display=swap');
 
 :root {
-  /* ── Winter Wonderland Solid Backdrop (No Gradients) ─────── */
-  --bg: #081713;
-  --bg-gradient: #081713;
+  /* Night sky + pine */
+  --night-1: #07201b;
+  --night-2: #0b2e26;
+  --night-3: #04110e;
+  --pine: #1f6b4f;
+  --pine-light: #3ddc97;
 
-  /* ── Liquid Glass Surfaces ───────────────────────────────── */
-  --glass-bg: rgba(255, 255, 255, 0.08);
-  --glass-bg-strong: rgba(255, 255, 255, 0.13);
-  --glass-bg-deep: rgba(10, 28, 24, 0.56);
-  --glass-bg-tile: rgba(255, 255, 255, 0.09);
-  --glass-border: rgba(255, 255, 255, 0.18);
-  --glass-border-strong: rgba(255, 255, 255, 0.3);
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
-  --card-shadow:
-    0 24px 60px -18px rgba(0, 0, 0, 0.55),
-    0 6px 20px -4px rgba(0, 0, 0, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
-  --tile-shadow:
-    0 12px 28px -10px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  --glass-blur: blur(26px) saturate(180%);
+  /* Festive accents */
+  --red: #d6283f;
+  --red-deep: #a81a30;
+  --red-glow: #ff4d63;
+  --gold: #f6c560;
+  --gold-deep: #c48e2c;
+  --gold-soft: rgba(246, 197, 96, 0.16);
+  --pink: #ff9bb0;
+  --ice: #bfe6ff;
 
-  /* ── Crisp Frosted Typography ────────────────────────────── */
-  --text: #eaf0ec;
-  --text-h: #fffdf8;
-  --text-muted: #b8c9c2;
-  --text-soft: #8ea59c;
-  --border: rgba(255, 255, 255, 0.16);
+  /* Orange — reserved for the black-and-orange heart icons (see Decor.tsx) */
+  --heart-orange: #ff8a1f;
+  --heart-orange-light: #ffb259;
+  --heart-black: #0d0d0d;
 
-  /* ── Holly Crimson, Pine & Champagne Gold ────────────────── */
-  --accent: #e63e52;
-  --accent-deep: #b81d33;
-  --accent-bright: #ff6678;
-  --accent-light: #ff9eaa;
-  --accent-soft: rgba(230, 62, 82, 0.18);
-  --accent-border: rgba(255, 130, 145, 0.42);
-  --accent-gradient: #c9283e;
+  /* Text */
+  --cream: #fff6e5;
+  --text: #f2ead9;
+  --text-muted: #c4bba7;
+  --text-soft: #8f9a8f;
 
-  --pine: #1f7a5c;
-  --pine-soft: rgba(31, 122, 92, 0.24);
-  --gold: #f2cc85;
-  --gold-deep: #d4a14c;
-  --gold-soft: rgba(242, 204, 133, 0.15);
-  --gold-border: rgba(242, 204, 133, 0.38);
-  --gold-gradient: #e6b863;
+  /* Surfaces */
+  --card: rgba(255, 246, 229, 0.065);
+  --card-strong: rgba(255, 246, 229, 0.11);
+  --card-border: rgba(246, 197, 96, 0.26);
+  --card-shadow: 0 22px 50px -22px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 246, 229, 0.12);
+  --blur: blur(16px) saturate(140%);
 
-  /* ── Typography Families ─────────────────────────────────── */
-  --sans: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --heading: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
-  --editorial: 'Cormorant Garamond', Georgia, serif;
+  /* Type */
+  --sans: 'Outfit', 'Noto Sans Myanmar', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --heading: 'Playfair Display', 'Noto Sans Myanmar', Georgia, serif;
   --script: 'Dancing Script', cursive;
-  --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Consolas, monospace;
+  --burmese: 'Noto Sans Myanmar', 'Myanmar Text', 'Padauk', var(--sans);
 
-  /* ── Safe-Area Helpers (Galaxy S26 Ultra & iPad Pro) ─────── */
+  /* Shape */
+  --r-xl: 28px;
+  --r-lg: 20px;
+  --r-md: 14px;
+  --r-pill: 999px;
+
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
 
-  /* ── Radii ───────────────────────────────────────────────── */
-  --radius-xl: 30px;
-  --radius-lg: 22px;
-  --radius-md: 16px;
-  --radius-pill: 999px;
-
   font: 16px/1.6 var(--sans);
-  letter-spacing: -0.01em;
   color: var(--text);
-  background: var(--bg);
+  background: var(--night-3);
   color-scheme: dark;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -82,7 +68,6 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ── Global Reset & Base ─────────────────────────────────── */
 *,
 *::before,
 *::after {
@@ -91,9 +76,8 @@
 }
 
 html {
-  scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
-  background: var(--bg);
+  background: var(--night-3);
 }
 
 body {
@@ -102,10 +86,12 @@ body {
   min-height: 100dvh;
   width: 100%;
   overflow-x: hidden;
-  background: var(--bg-gradient);
-  background-attachment: fixed;
+  background: var(--night-3);
   color: var(--text);
-  font-family: var(--sans);
+}
+
+body.modal-open {
+  overflow: hidden;
 }
 
 #root {
@@ -115,17 +101,17 @@ body {
 }
 
 h1, h2, h3, h4, h5, h6 {
-  color: var(--text-h);
   margin-top: 0;
-  line-height: 1.22;
+  color: var(--cream);
+  line-height: 1.2;
 }
 
 p {
   margin: 0;
-  line-height: 1.62;
+  line-height: 1.6;
 }
 
-img, video {
+img, video, svg {
   max-width: 100%;
   display: block;
 }
@@ -140,28 +126,24 @@ button {
 
 button:focus-visible,
 input:focus-visible,
-textarea:focus-visible {
+[role="button"]:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
 
-/* Frosted Liquid Scrollbar */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(6, 19, 16, 0.7);
+  background: var(--night-3);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(242, 204, 133, 0.32);
+  background: rgba(246, 197, 96, 0.3);
   border-radius: 999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(242, 204, 133, 0.56);
 }
 
 ::selection {
-  background: rgba(230, 62, 82, 0.6);
-  color: #fff;
+  background: rgba(246, 197, 96, 0.5);
+  color: #07201b;
 }
