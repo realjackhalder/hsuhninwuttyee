@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { getAnniversaryDays } from "../utils/anniversary";
+import { loadLikes, saveLikes } from "../utils/storage";
 
 interface MediaItem {
   id: string;
@@ -66,7 +67,7 @@ const NEW_MEMORY_META: Record<string, { badge: string; title: string; subtitle: 
   "IMG_NewMemory_Filmstrip_Kiss.jpeg": {
     badge: "✨ NEW • Filmstrip Kiss",
     title: "Our Photobytes Studio Filmstrip 💋",
-    subtitle: "Four perfect frames — your sweetest kisses, my favorite memory. I’ll treasure this forever, Nya Nya 💖",
+    subtitle: "Four perfect frames — your sweetest kisses, my favorite memory. I’ll treasure this forever, Suzy 🌹💖",
   },
   "IMG_NewMemory_Elevator_Love.jpeg": {
     badge: "🌹 NEW • Elevator Love",
@@ -95,7 +96,7 @@ export function MediaGallery({ days: propDays }: { days?: number }) {
   const romanticCaptions = useMemo(() => getRomanticCaptions(days), [days]);
   const [filter, setFilter] = useState<"all" | "photos" | "videos">("all");
   const [selectedMedia, setSelectedMedia] = useState<MediaItem | null>(null);
-  const [likes, setLikes] = useState<Record<string, number>>({});
+  const [likes, setLikes] = useState<Record<string, number>>(loadLikes);
 
   const videos: MediaItem[] = useMemo(
     () => [
@@ -136,7 +137,7 @@ export function MediaGallery({ days: propDays }: { days?: number }) {
           id: `p-${i}`,
           type: "photo" as const,
           src: `/pics/${filename}`,
-          title: `Nya Nya & Jack • Memory #${i + 1}`,
+          title: `Suzy & Jack • Memory #${i + 1}`,
           subtitle: romanticCaptions[i % romanticCaptions.length],
         };
       }),
@@ -157,10 +158,14 @@ export function MediaGallery({ days: propDays }: { days?: number }) {
 
   const handleLike = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    setLikes((prev) => ({
-      ...prev,
-      [id]: (prev[id] || 0) + 1,
-    }));
+    setLikes((prev) => {
+      const next = {
+        ...prev,
+        [id]: (prev[id] || 0) + 1,
+      };
+      saveLikes(next);
+      return next;
+    });
   };
 
   const openLightbox = (item: MediaItem) => setSelectedMedia(item);
@@ -205,7 +210,7 @@ export function MediaGallery({ days: propDays }: { days?: number }) {
         <span className="gallery-badge">📸 OUR PRECIOUS MEMORIES</span>
         <h2 className="gallery-title">{days} Days of Pure Happiness</h2>
         <p className="gallery-subtitle">
-          Every photo and video tells the story of our love, dedicated to my dearest Nya Nya.
+          Every photo and video tells the story of our love, dedicated to my dearest Suzy 🌹
         </p>
 
         {/* Segmented Filter Control */}
@@ -345,7 +350,7 @@ export function MediaGallery({ days: propDays }: { days?: number }) {
               </div>
               <div className="polaroid-caption">
                 <p className="caption-text">{photo.subtitle}</p>
-                <span className="caption-tag">Nya Nya 💕</span>
+                <span className="caption-tag">Suzy 🌹</span>
               </div>
             </div>
           ))}

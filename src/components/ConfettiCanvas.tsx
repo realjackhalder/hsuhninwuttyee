@@ -9,7 +9,7 @@ interface Particle {
   vy: number;
   alpha: number;
   decay: number;
-  shape: "circle" | "heart" | "star";
+  shape: "circle" | "heart" | "star" | "snowflake";
   rotation: number;
   vr: number;
 }
@@ -36,16 +36,17 @@ export function ConfettiCanvas() {
 
     const particles: Particle[] = [];
     const colors = [
-      "#d85175",
-      "#e6557b",
-      "#ef8ba4",
-      "#f6b7c7",
-      "#d89b7c",
-      "#f2c6a0",
-      "#c13258",
-      "#9e2144",
-      "#f4a2b8",
+      "#e63e52",
+      "#ff6678",
+      "#f2cc85",
+      "#fbe2ae",
+      "#ffffff",
+      "#2fa37c",
+      "#d4a14c",
+      "#ff9eaa",
     ];
+
+    const shapes: Particle["shape"][] = ["heart", "star", "snowflake", "circle"];
 
     const spawnBurst = (originX: number, originY: number, count = 80) => {
       for (let i = 0; i < count; i++) {
@@ -60,7 +61,7 @@ export function ConfettiCanvas() {
           vy: Math.sin(angle) * speed - 3,
           alpha: 1,
           decay: 0.008 + Math.random() * 0.012,
-          shape: Math.random() > 0.35 ? "heart" : Math.random() > 0.5 ? "circle" : "star",
+          shape: shapes[Math.floor(Math.random() * shapes.length)],
           rotation: Math.random() * Math.PI * 2,
           vr: (Math.random() - 0.5) * 0.2,
         });
@@ -68,11 +69,11 @@ export function ConfettiCanvas() {
     };
 
     const handleTrigger = () => {
-      spawnBurst(width * 0.3, height * 0.4, 70);
-      spawnBurst(width * 0.7, height * 0.4, 70);
-      spawnBurst(width * 0.5, height * 0.3, 100);
-      setTimeout(() => spawnBurst(width * 0.4, height * 0.5, 60), 300);
-      setTimeout(() => spawnBurst(width * 0.6, height * 0.5, 60), 500);
+      spawnBurst(width * 0.28, height * 0.4, 70);
+      spawnBurst(width * 0.72, height * 0.4, 70);
+      spawnBurst(width * 0.5, height * 0.28, 100);
+      setTimeout(() => spawnBurst(width * 0.4, height * 0.5, 60), 280);
+      setTimeout(() => spawnBurst(width * 0.6, height * 0.5, 60), 480);
     };
 
     window.addEventListener("trigger-love-confetti", handleTrigger);
@@ -85,6 +86,37 @@ export function ConfettiCanvas() {
       c.fill();
     }
 
+    function drawStar(c: CanvasRenderingContext2D, size: number) {
+      c.beginPath();
+      const spikes = 5;
+      const outer = size * 0.65;
+      const inner = size * 0.28;
+      for (let i = 0; i < spikes * 2; i++) {
+        const r = i % 2 === 0 ? outer : inner;
+        const angle = (i * Math.PI) / spikes - Math.PI / 2;
+        if (i === 0) c.moveTo(Math.cos(angle) * r, Math.sin(angle) * r);
+        else c.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+      }
+      c.closePath();
+      c.fill();
+    }
+
+    function drawSnowflake(c: CanvasRenderingContext2D, size: number) {
+      c.strokeStyle = c.fillStyle;
+      c.lineWidth = Math.max(1.2, size * 0.14);
+      c.lineCap = "round";
+      const r = size * 0.55;
+      for (let i = 0; i < 6; i++) {
+        c.save();
+        c.rotate((i * Math.PI) / 3);
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(0, -r);
+        c.stroke();
+        c.restore();
+      }
+    }
+
     const animate = () => {
       ctx.clearRect(0, 0, width, height);
 
@@ -92,7 +124,7 @@ export function ConfettiCanvas() {
         const p = particles[i];
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.18;
+        p.vy += 0.16;
         p.vx *= 0.98;
         p.rotation += p.vr;
         p.alpha -= p.decay;
@@ -110,12 +142,14 @@ export function ConfettiCanvas() {
 
         if (p.shape === "heart") {
           drawHeart(ctx, p.size);
-        } else if (p.shape === "circle") {
+        } else if (p.shape === "star") {
+          drawStar(ctx, p.size);
+        } else if (p.shape === "snowflake") {
+          drawSnowflake(ctx, p.size);
+        } else {
           ctx.beginPath();
           ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
           ctx.fill();
-        } else {
-          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
         }
         ctx.restore();
       }

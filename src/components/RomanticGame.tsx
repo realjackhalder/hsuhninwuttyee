@@ -1,371 +1,293 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { triggerConfetti } from "../utils/confetti";
-import { getAnniversaryDays } from "../utils/anniversary";
+import { getAnniversaryDays, getNextAnniversaryCountdown } from "../utils/anniversary";
+import {
+  loadGiftRushBest,
+  saveGiftRushBest,
+  loadSlideBestMoves,
+  saveSlideBestMoves,
+  loadQuizBestScore,
+  saveQuizBestScore,
+} from "../utils/storage";
 
-// Web Audio sound synthesizer for cute game sounds
-function playSound(type: "catch" | "match" | "flip" | "win" | "miss") {
+// Crisp Web Audio holiday SFX
+function playSfx(type: "pop" | "combo" | "coal" | "slide" | "correct" | "wrong" | "win") {
   try {
-    const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new AudioCtx();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.connect(gain);
     gain.connect(ctx.destination);
-
     const now = ctx.currentTime;
-    if (type === "catch") {
+
+    if (type === "pop") {
       osc.type = "sine";
-      osc.frequency.setValueAtTime(523.25, now);
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
-      gain.gain.setValueAtTime(0.2, now);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.11);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.13);
       osc.start(now);
-      osc.stop(now + 0.16);
-    } else if (type === "match") {
+      osc.stop(now + 0.14);
+    } else if (type === "combo") {
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(440, now);
-      osc.frequency.setValueAtTime(554.37, now + 0.08);
-      osc.frequency.setValueAtTime(659.25, now + 0.16);
-      gain.gain.setValueAtTime(0.25, now);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.setValueAtTime(880, now + 0.06);
+      osc.frequency.setValueAtTime(1100, now + 0.12);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
       osc.start(now);
-      osc.stop(now + 0.32);
-    } else if (type === "flip") {
+      osc.stop(now + 0.24);
+    } else if (type === "coal") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(110, now + 0.2);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    } else if (type === "slide") {
       osc.type = "sine";
-      osc.frequency.setValueAtTime(350, now);
-      osc.frequency.exponentialRampToValueAtTime(450, now + 0.06);
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(460, now + 0.06);
       gain.gain.setValueAtTime(0.12, now);
       gain.gain.exponentialRampToValueAtTime(0.01, now + 0.07);
       osc.start(now);
       osc.stop(now + 0.08);
+    } else if (type === "correct") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.07);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
+      osc.start(now);
+      osc.stop(now + 0.26);
+    } else if (type === "wrong") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(180, now + 0.18);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+      osc.start(now);
+      osc.stop(now + 0.22);
     } else if (type === "win") {
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((freq, idx) => {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
         const o = ctx.createOscillator();
         const g = ctx.createGain();
+        o.type = "triangle";
         o.connect(g);
         g.connect(ctx.destination);
-        o.frequency.setValueAtTime(freq, now + idx * 0.1);
-        g.gain.setValueAtTime(0.2, now + idx * 0.1);
-        g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.1 + 0.25);
-        o.start(now + idx * 0.1);
-        o.stop(now + idx * 0.1 + 0.26);
+        o.frequency.setValueAtTime(freq, now + i * 0.09);
+        g.gain.setValueAtTime(0.18, now + i * 0.09);
+        g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.09 + 0.28);
+        o.start(now + i * 0.09);
+        o.stop(now + i * 0.09 + 0.3);
       });
-    } else if (type === "miss") {
-      osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(260, now);
-      osc.frequency.exponentialRampToValueAtTime(180, now + 0.2);
-      gain.gain.setValueAtTime(0.15, now);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
-      osc.start(now);
-      osc.stop(now + 0.25);
     }
   } catch {
-    // Ignore audio failures if browser blocks autoplay
+    // Ignore audio errors if blocked
   }
 }
 
-// ─────────────────────────────────────────────────────────────
-// GAME 1: Catch My Heart Game
-// ─────────────────────────────────────────────────────────────
-interface FallingItem {
+// ═════════════════════════════════════════════════════════════
+// GAME 1: Santa's Gift Pop (3×3 Fast Festive Arcade Tapper)
+// ═════════════════════════════════════════════════════════════
+interface SlotItem {
   id: number;
-  x: number;
-  y: number;
-  speed: number;
   icon: string;
   points: number;
+  isCoal?: boolean;
   label: string;
 }
 
-const LOVE_ITEMS = [
-  { icon: "💖", points: 10, label: "True Love!" },
-  { icon: "🌹", points: 15, label: "Red Rose!" },
-  { icon: "💍", points: 30, label: "Forever Ring!" },
-  { icon: "💌", points: 20, label: "Love Letter!" },
-  { icon: "🍓", points: 15, label: "Sweet Berry!" },
-  { icon: "✨", points: 25, label: "Pure Magic!" },
-  { icon: "🧸", points: 20, label: "Warm Cuddle!" },
+const GIFT_POOL: Array<Omit<SlotItem, "id">> = [
+  { icon: "🎁", points: 10, label: "Gift!" },
+  { icon: "🎄", points: 15, label: "Tree!" },
+  { icon: "🔔", points: 15, label: "Bell!" },
+  { icon: "⭐", points: 25, label: "Star!" },
+  { icon: "💖", points: 20, label: "Love!" },
+  { icon: "🎅", points: 30, label: "Santa!" },
+  { icon: "🪨", points: -10, isCoal: true, label: "Coal!" },
 ];
 
-const getRomanticCompliments = (days: number) => [
-  "Nya Nya is the cutest! 💖",
-  "Jack loves Nya Nya to the moon & back! 🌙",
-  `${days} days and falling for you more! 🌸`,
-  "My favorite smile in the whole universe! ✨",
-  "You make my heart skip a beat! 💓",
-  "Forever yours, Nya Nya! 💍",
-];
-
-export function CatchHeartGame({ days: propDays }: { days?: number }) {
-  const days = propDays ?? getAnniversaryDays();
-  const compliments = useMemo(() => getRomanticCompliments(days), [days]);
-  const complimentsRef = useRef(compliments);
-
-  useEffect(() => {
-    complimentsRef.current = compliments;
-  }, [compliments]);
-
+export function SantaGiftPopGame() {
   const [isPlaying, setIsPlaying] = useState(false);
-  const [score, setScore] = useState(0);
-  const [highScore, setHighScore] = useState(() => {
-    return parseInt(localStorage.getItem("nya_nya_game_highscore") || "0", 10);
-  });
-  const [timeLeft, setTimeLeft] = useState(30);
-  const [basketX, setBasketX] = useState(50);
-  const [fallingItems, setFallingItems] = useState<FallingItem[]>([]);
-  const [floatingMessage, setFloatingMessage] = useState<string | null>(null);
   const [gameOver, setGameOver] = useState(false);
+  const [score, setScore] = useState(0);
+  const [best, setBest] = useState<number>(loadGiftRushBest);
+  const [timeLeft, setTimeLeft] = useState(30);
+  const [combo, setCombo] = useState(0);
+  const [slots, setSlots] = useState<Array<SlotItem | null>>(() => Array(9).fill(null));
+  const [popText, setPopText] = useState<{ text: string; isCoal?: boolean; id: number } | null>(null);
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const basketXRef = useRef(50);
   const scoreRef = useRef(0);
-  const highScoreRef = useRef(highScore);
-  const itemsRef = useRef<FallingItem[]>([]);
-  const animFrameRef = useRef<number | null>(null);
-  const lastSpawnRef = useRef<number>(0);
-  const nextIdRef = useRef<number>(1);
-  const isDraggingRef = useRef(false);
-  const holdIntervalRef = useRef<number | null>(null);
+  const bestRef = useRef(best);
+  const comboRef = useRef(0);
+  const nextIdRef = useRef(1);
 
   useEffect(() => {
-    highScoreRef.current = highScore;
-  }, [highScore]);
-
-  const updateBasketPosition = useCallback((clientX: number) => {
-    if (!containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    const percent = ((clientX - rect.left) / rect.width) * 100;
-    const clamped = Math.max(8, Math.min(92, percent));
-    basketXRef.current = clamped;
-    setBasketX(clamped);
-  }, []);
-
-  const moveBasketStep = useCallback((deltaPercent: number) => {
-    const nextVal = Math.max(8, Math.min(92, basketXRef.current + deltaPercent));
-    basketXRef.current = nextVal;
-    setBasketX(nextVal);
-  }, []);
-
-  useEffect(() => {
-    if (!isPlaying) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft" || e.key === "a") {
-        moveBasketStep(-7);
-      } else if (e.key === "ArrowRight" || e.key === "d") {
-        moveBasketStep(7);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isPlaying, moveBasketStep]);
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isPlaying) return;
-    isDraggingRef.current = true;
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // ignore
-    }
-    updateBasketPosition(e.clientX);
-    e.preventDefault();
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isPlaying) return;
-    if (isDraggingRef.current || e.pointerType === "mouse") {
-      updateBasketPosition(e.clientX);
-    }
-    if (isDraggingRef.current) e.preventDefault();
-  };
-
-  const handlePointerUp = () => {
-    isDraggingRef.current = false;
-  };
-
-  const startHold = useCallback(
-    (dir: -1 | 1) => {
-      if (holdIntervalRef.current) window.clearInterval(holdIntervalRef.current);
-      moveBasketStep(dir * 10);
-      holdIntervalRef.current = window.setInterval(() => moveBasketStep(dir * 6), 55);
-      try { navigator.vibrate?.(10); } catch {}
-    },
-    [moveBasketStep]
-  );
-
-  const stopHold = useCallback(() => {
-    if (holdIntervalRef.current) {
-      window.clearInterval(holdIntervalRef.current);
-      holdIntervalRef.current = null;
-    }
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (holdIntervalRef.current) window.clearInterval(holdIntervalRef.current);
-    };
-  }, []);
+    bestRef.current = best;
+  }, [best]);
 
   const startGame = () => {
     scoreRef.current = 0;
+    comboRef.current = 0;
     setScore(0);
+    setCombo(0);
     setTimeLeft(30);
     setGameOver(false);
-    itemsRef.current = [];
-    setFallingItems([]);
-    lastSpawnRef.current = 0;
-    basketXRef.current = 50;
-    setBasketX(50);
+    setPopText(null);
+    setSlots(Array(9).fill(null));
     setIsPlaying(true);
-    setFloatingMessage("Catch as many hearts as you can, Nya Nya! 💖");
   };
 
+  // Timer
   useEffect(() => {
     if (!isPlaying) return;
-    const interval = setInterval(() => {
+    const t = window.setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
-          clearInterval(interval);
-          itemsRef.current = [];
-          setFallingItems([]);
+          clearInterval(t);
           setIsPlaying(false);
           setGameOver(true);
-          playSound("win");
+          setSlots(Array(9).fill(null));
+          playSfx("win");
           triggerConfetti();
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
+    return () => clearInterval(t);
+  }, [isPlaying]);
+
+  // Spawner
+  useEffect(() => {
+    if (!isPlaying) return;
+    const spawn = () => {
+      setSlots((prev) => {
+        const next = [...prev];
+        // Clear at most one random older item to keep grid lively
+        const activeIndices = next.map((v, i) => (v ? i : -1)).filter((i) => i >= 0);
+        if (activeIndices.length >= 3) {
+          const dropIdx = activeIndices[Math.floor(Math.random() * activeIndices.length)];
+          next[dropIdx] = null;
+        }
+        const emptyIndices = next.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0);
+        if (emptyIndices.length > 0) {
+          const targetIdx = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+          const template = GIFT_POOL[Math.floor(Math.random() * GIFT_POOL.length)];
+          next[targetIdx] = { ...template, id: nextIdRef.current++ };
+        }
+        return next;
+      });
+    };
+    spawn();
+    const interval = window.setInterval(spawn, 620);
     return () => clearInterval(interval);
   }, [isPlaying]);
 
-  useEffect(() => {
-    if (!isPlaying) {
-      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-      return;
+  const handleTapSlot = (idx: number) => {
+    if (!isPlaying) return;
+    const item = slots[idx];
+    if (!item) return;
+
+    setSlots((prev) => {
+      const next = [...prev];
+      next[idx] = null;
+      return next;
+    });
+
+    if (item.isCoal) {
+      playSfx("coal");
+      try { navigator.vibrate?.(40); } catch {}
+      comboRef.current = 0;
+      setCombo(0);
+      const nextScore = Math.max(0, scoreRef.current + item.points);
+      scoreRef.current = nextScore;
+      setScore(nextScore);
+      setPopText({ text: "Oops, Coal! -10", isCoal: true, id: item.id });
+    } else {
+      const nextCombo = comboRef.current + 1;
+      comboRef.current = nextCombo;
+      setCombo(nextCombo);
+      const multiplier = nextCombo >= 8 ? 3 : nextCombo >= 4 ? 2 : 1;
+      const gained = item.points * multiplier;
+      playSfx(multiplier > 1 ? "combo" : "pop");
+      try { navigator.vibrate?.(12); } catch {}
+      const nextScore = scoreRef.current + gained;
+      scoreRef.current = nextScore;
+      setScore(nextScore);
+      if (nextScore > bestRef.current) {
+        bestRef.current = nextScore;
+        setBest(nextScore);
+        saveGiftRushBest(nextScore);
+      }
+      setPopText({
+        text: multiplier > 1 ? `+${gained} (${multiplier}x Combo! 🔥)` : `+${gained} ${item.label}`,
+        id: item.id,
+      });
     }
-
-    const loop = (timestamp: number) => {
-      if (timestamp - lastSpawnRef.current > 420) {
-        lastSpawnRef.current = timestamp;
-        const randomItem = LOVE_ITEMS[Math.floor(Math.random() * LOVE_ITEMS.length)];
-        itemsRef.current.push({
-          id: nextIdRef.current++,
-          x: 10 + Math.random() * 80,
-          y: -5,
-          speed: 0.75 + Math.random() * 0.45,
-          icon: randomItem.icon,
-          points: randomItem.points,
-          label: randomItem.label,
-        });
-      }
-
-      const currentBasket = basketXRef.current;
-      const basketLeft = currentBasket - 12;
-      const basketRight = currentBasket + 12;
-
-      const remaining: FallingItem[] = [];
-
-      for (const item of itemsRef.current) {
-        item.y += item.speed;
-
-        if (item.y >= 78 && item.y <= 92 && item.x >= basketLeft && item.x <= basketRight) {
-          playSound("catch");
-          const updatedScore = scoreRef.current + item.points;
-          scoreRef.current = updatedScore;
-          setScore(updatedScore);
-          if (updatedScore > highScoreRef.current) {
-            highScoreRef.current = updatedScore;
-            setHighScore(updatedScore);
-            localStorage.setItem("nya_nya_game_highscore", String(updatedScore));
-          }
-          if (Math.random() > 0.45) {
-            const list = complimentsRef.current;
-            const compliment = list[Math.floor(Math.random() * list.length)];
-            setFloatingMessage(compliment);
-          }
-          continue;
-        }
-
-        if (item.y <= 100) {
-          remaining.push(item);
-        }
-      }
-
-      itemsRef.current = remaining;
-      setFallingItems([...remaining]);
-
-      animFrameRef.current = requestAnimationFrame(loop);
-    };
-
-    animFrameRef.current = requestAnimationFrame(loop);
-    return () => {
-      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-    };
-  }, [isPlaying]);
+  };
 
   return (
-    <div className="game-card">
+    <div className="game-card glass-surface">
       <div className="game-header">
-        <span className="game-badge">🎮 NYA NYA&apos;S ROMANTIC ARCADE</span>
-        <h2 className="game-title">Catch My Heart 💖</h2>
+        <span className="game-badge">🎁 NEW CHRISTMAS ARCADE</span>
+        <h2 className="game-title">Santa&apos;s Gift Pop</h2>
         <p className="game-subtitle">
-          Slide the heart basket to catch all the love falling from the sky!
+          Tap gifts, stars, and Santa as they pop up — dodge the naughty coal!
         </p>
       </div>
 
       <div className="game-stats-bar">
-        <div className="stat-pill score-pill">
+        <div className="stat-pill">
           <span className="stat-label">Score</span>
           <span className="stat-val">{score}</span>
         </div>
-        <div className="stat-pill time-pill">
+        <div className="stat-pill">
+          <span className="stat-label">Combo</span>
+          <span className="stat-val">{combo}x</span>
+        </div>
+        <div className={`stat-pill ${timeLeft <= 6 && isPlaying ? "stat-warning-pill" : ""}`}>
           <span className="stat-label">Time</span>
           <span className="stat-val">{timeLeft}s</span>
         </div>
         <div className="stat-pill high-pill">
           <span className="stat-label">Best</span>
-          <span className="stat-val">{highScore}</span>
+          <span className="stat-val">{best}</span>
         </div>
       </div>
 
-      {floatingMessage && (
-        <div className="floating-love-message">{floatingMessage}</div>
+      {popText && (
+        <div key={popText.id} className={`floating-love-message ${popText.isCoal ? "coal-msg" : ""}`}>
+          {popText.text}
+        </div>
       )}
 
-      <div
-        ref={containerRef}
-        className="game-canvas-area"
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerLeave={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-        style={{ touchAction: "none" }}
-      >
+      <div className="gift-pop-arena">
         {!isPlaying && !gameOver && (
-          <div className="game-overlay start-overlay">
-            <div className="overlay-heart-icon" aria-hidden="true">🌸</div>
-            <h3>Ready, Nya Nya?</h3>
-            <p>Catch hearts, roses, rings & strawberries!</p>
+          <div className="game-overlay">
+            <div className="overlay-heart-icon" aria-hidden="true">🎅🎁</div>
+            <h3>Ready, Suzy?</h3>
+            <p>Chain taps for 2x &amp; 3x combos — skip the coal chunks!</p>
             <button type="button" className="play-start-btn" onClick={startGame}>
-              Start Catching Love 💕
+              Start Gift Pop 🎄
             </button>
-            <p className="tip-note">💡 Drag your finger smoothly across or use the buttons below!</p>
           </div>
         )}
 
         {gameOver && (
-          <div className="game-overlay end-overlay">
-            <div className="overlay-heart-icon" aria-hidden="true">🏆💖</div>
-            <h3>Game Over! You&apos;re Amazing!</h3>
+          <div className="game-overlay">
+            <div className="overlay-heart-icon" aria-hidden="true">🏆🎄</div>
+            <h3>Awesome Job, Suzy!</h3>
             <p className="final-score-text">
-              Nya Nya caught <strong>{score}</strong> points of love!
+              You scored <strong>{score}</strong> holiday points! (Best: {best})
             </p>
             <p className="love-reward-text">
-              &ldquo;You caught all my love, but the truth is — my heart was always yours, Nya Nya! ❤️&rdquo;
+              &ldquo;Santa says you deserve unlimited hugs &amp; presents! 💖&rdquo;
             </p>
             <button type="button" className="play-start-btn" onClick={startGame}>
               Play Again 🔄
@@ -373,330 +295,425 @@ export function CatchHeartGame({ days: propDays }: { days?: number }) {
           </div>
         )}
 
-        {isPlaying &&
-          fallingItems.map((item) => (
-            <div
-              key={item.id}
-              className="falling-game-item"
-              style={{
-                left: `${item.x}%`,
-                top: `${item.y}%`,
+        <div className="gift-pop-grid">
+          {slots.map((item, idx) => (
+            <button
+              key={idx}
+              type="button"
+              className={`gift-slot ${item ? "has-item" : ""} ${item?.isCoal ? "is-coal" : ""}`}
+              onPointerDown={(e) => {
+                if (!item) return;
+                e.preventDefault();
+                handleTapSlot(idx);
               }}
+              aria-label={item ? item.label : "Empty snow window"}
             >
-              <span>{item.icon}</span>
-            </div>
+              {item ? (
+                <span className="gift-slot-icon">{item.icon}</span>
+              ) : (
+                <span className="gift-slot-empty" aria-hidden="true">❄</span>
+              )}
+            </button>
           ))}
-
-        <div
-          className="game-basket"
-          style={{
-            left: `${basketX}%`,
-            transition: "none",
-          }}
-        >
-          <div className="basket-glow" />
-          <div className="basket-body" aria-hidden="true">🧺💖</div>
-          <span className="basket-tag">Nya Nya</span>
         </div>
       </div>
-
-      {isPlaying && (
-        <div className="mobile-touch-controls" aria-label="Touch Controls">
-          <button
-            type="button"
-            className="touch-ctrl-btn"
-            aria-label="Slide basket left"
-            onPointerDown={(e) => {
-              e.preventDefault();
-              startHold(-1);
-            }}
-            onPointerUp={stopHold}
-            onPointerLeave={stopHold}
-            onPointerCancel={stopHold}
-          >
-            ◀ Slide Left
-          </button>
-          <div className="touch-drag-hint">👆 or drag finger</div>
-          <button
-            type="button"
-            className="touch-ctrl-btn"
-            aria-label="Slide basket right"
-            onPointerDown={(e) => {
-              e.preventDefault();
-              startHold(1);
-            }}
-            onPointerUp={stopHold}
-            onPointerLeave={stopHold}
-            onPointerCancel={stopHold}
-          >
-            Slide Right ▶
-          </button>
-        </div>
-      )}
     </div>
   );
 }
 
-// ─────────────────────────────────────────────────────────────
-// GAME 2: Couple Photo Memory Match Game (With 20 Move Limit!)
-// ─────────────────────────────────────────────────────────────
-interface CardItem {
-  id: number;
-  pairId: number;
-  image?: string;
-  emoji?: string;
-  isFlipped: boolean;
-  isMatched: boolean;
-}
-
-const MEMORY_PHOTOS = [
-  "/pics/IMG_NewMemory_Filmstrip_Kiss.jpeg",
-  "/pics/IMG_NewMemory_Elevator_Love.jpeg",
-  "/pics/IMG_0569.jpeg",
-  "/pics/IMG_0570.jpeg",
-  "/pics/IMG_0606.jpeg",
-  "/pics/IMG_0630.jpeg",
+// ═════════════════════════════════════════════════════════════
+// GAME 2: Couple Photo Slide Puzzle (3×3 Solvable Sliding Tiles)
+// ═════════════════════════════════════════════════════════════
+const SLIDE_IMAGES = [
+  { id: "filmstrip", label: "Filmstrip Kiss", src: "/pics/IMG_NewMemory_Filmstrip_Kiss.jpeg" },
+  { id: "elevator", label: "Elevator Love", src: "/pics/IMG_NewMemory_Elevator_Love.jpeg" },
+  { id: "smile", label: "Favorite Smile", src: "/pics/IMG_0569.jpeg" },
 ];
 
-const MAX_MEMORY_MOVES = 20;
+const SOLVED = [0, 1, 2, 3, 4, 5, 6, 7, 8]; // 8 represents the empty snow slot
 
-function createShuffledCards(): CardItem[] {
-  const newCards: CardItem[] = [];
-  MEMORY_PHOTOS.forEach((photo, i) => {
-    newCards.push({
-      id: i * 2,
-      pairId: i,
-      image: photo,
-      isFlipped: false,
-      isMatched: false,
-    });
-    newCards.push({
-      id: i * 2 + 1,
-      pairId: i,
-      image: photo,
-      isFlipped: false,
-      isMatched: false,
-    });
-  });
-
-  for (let i = newCards.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [newCards[i], newCards[j]] = [newCards[j], newCards[i]];
-  }
-  return newCards;
+function getAdjacentIndices(emptyIdx: number): number[] {
+  const row = Math.floor(emptyIdx / 3);
+  const col = emptyIdx % 3;
+  const neighbors: number[] = [];
+  if (row > 0) neighbors.push(emptyIdx - 3);
+  if (row < 2) neighbors.push(emptyIdx + 3);
+  if (col > 0) neighbors.push(emptyIdx - 1);
+  if (col < 2) neighbors.push(emptyIdx + 1);
+  return neighbors;
 }
 
-export function PhotoMemoryGame({ onWin }: { onWin?: () => void }) {
-  const [cards, setCards] = useState<CardItem[]>(createShuffledCards);
-  const [flippedIndices, setFlippedIndices] = useState<number[]>([]);
+function createSolvableBoard(): number[] {
+  // Shuffle by making random legal moves so the board is guaranteed 100% solvable
+  const board = [...SOLVED];
+  let emptyIdx = 8;
+  let lastEmpty = -1;
+  for (let i = 0; i < 42; i++) {
+    const neighbors = getAdjacentIndices(emptyIdx).filter((n) => n !== lastEmpty);
+    const pick = neighbors[Math.floor(Math.random() * neighbors.length)];
+    [board[emptyIdx], board[pick]] = [board[pick], board[emptyIdx]];
+    lastEmpty = emptyIdx;
+    emptyIdx = pick;
+  }
+  return board;
+}
+
+export function PhotoSlidePuzzleGame({ onWin }: { onWin?: () => void }) {
+  const [selectedPhotoId, setSelectedPhotoId] = useState(SLIDE_IMAGES[0].id);
+  const [board, setBoard] = useState<number[]>(createSolvableBoard);
   const [moves, setMoves] = useState(0);
-  const [matchedPairs, setMatchedPairs] = useState(0);
-  const [isLocked, setIsLocked] = useState(false);
-  const [hasWon, setHasWon] = useState(false);
-  const [hasLost, setHasLost] = useState(false);
+  const [bestMap, setBestMap] = useState<Record<string, number>>(loadSlideBestMoves);
+  const [showPreview, setShowPreview] = useState(false);
 
-  const initGame = useCallback(() => {
-    setCards(createShuffledCards());
-    setFlippedIndices([]);
+  const selectedPhoto = SLIDE_IMAGES.find((p) => p.id === selectedPhotoId) ?? SLIDE_IMAGES[0];
+  const isSolved = board.every((tile, idx) => tile === SOLVED[idx]);
+  const currentBest = bestMap[selectedPhotoId];
+
+  const handleShuffle = (photoId = selectedPhotoId) => {
+    setSelectedPhotoId(photoId);
+    setBoard(createSolvableBoard());
     setMoves(0);
-    setMatchedPairs(0);
-    setIsLocked(false);
-    setHasWon(false);
-    setHasLost(false);
-  }, []);
+    setShowPreview(false);
+  };
 
-  const handleCardClick = (index: number) => {
-    if (isLocked || hasWon || hasLost || moves >= MAX_MEMORY_MOVES) return;
-    const card = cards[index];
-    if (card.isFlipped || card.isMatched) return;
+  const handleTileClick = (index: number) => {
+    if (isSolved) return;
+    const emptyIdx = board.indexOf(8);
+    if (!getAdjacentIndices(emptyIdx).includes(index)) return;
 
-    playSound("flip");
+    playSfx("slide");
+    const next = [...board];
+    [next[emptyIdx], next[index]] = [next[index], next[emptyIdx]];
+    const nextMoves = moves + 1;
+    setBoard(next);
+    setMoves(nextMoves);
 
-    const newCards = cards.map((c, i) => (i === index ? { ...c, isFlipped: true } : c));
-    const newFlipped = [...flippedIndices, index];
-
-    setCards(newCards);
-    setFlippedIndices(newFlipped);
-
-    if (newFlipped.length === 2) {
-      const nextMoves = moves + 1;
-      setMoves(nextMoves);
-      setIsLocked(true);
-
-      const [firstIdx, secondIdx] = newFlipped;
-      const firstCard = newCards[firstIdx];
-      const secondCard = newCards[secondIdx];
-
-      if (firstCard.pairId === secondCard.pairId) {
-        playSound("match");
-        const matchedCards = newCards.map((c, i) =>
-          i === firstIdx || i === secondIdx ? { ...c, isMatched: true } : c
-        );
-        setCards(matchedCards);
-        setFlippedIndices([]);
-        setIsLocked(false);
-        const newMatched = matchedPairs + 1;
-        setMatchedPairs(newMatched);
-
-        if (newMatched === MEMORY_PHOTOS.length) {
-          setHasWon(true);
-          playSound("win");
-          triggerConfetti();
-          onWin?.();
-        } else if (nextMoves >= MAX_MEMORY_MOVES) {
-          setHasLost(true);
-          playSound("miss");
-        }
-      } else {
-        setTimeout(() => {
-          setCards((prev) =>
-            prev.map((c, i) =>
-              i === firstIdx || i === secondIdx ? { ...c, isFlipped: false } : c
-            )
-          );
-          setFlippedIndices([]);
-          setIsLocked(false);
-          if (nextMoves >= MAX_MEMORY_MOVES) {
-            setHasLost(true);
-            playSound("miss");
-          }
-        }, 850);
+    if (next.every((tile, i) => tile === SOLVED[i])) {
+      playSfx("win");
+      triggerConfetti();
+      onWin?.();
+      if (!currentBest || nextMoves < currentBest) {
+        const updated = { ...bestMap, [selectedPhotoId]: nextMoves };
+        setBestMap(updated);
+        saveSlideBestMoves(updated);
       }
     }
   };
 
-  const movesLeft = Math.max(0, MAX_MEMORY_MOVES - moves);
-  const isMoveWarning = moves >= 15;
-
   return (
-    <div className="game-card">
+    <div className="game-card glass-surface">
       <div className="game-header">
-        <span className="game-badge">🧩 SWEET MEMORY MATCH</span>
-        <h2 className="game-title">Our Romantic Moments 💕</h2>
+        <span className="game-badge">🧩 NEW SLIDING PUZZLE</span>
+        <h2 className="game-title">Winter Photo Slide</h2>
         <p className="game-subtitle">
-          Find matching photo pairs of our sweetest memories within 20 moves.
+          Tap any tile beside the snow space to rebuild our favorite photo!
         </p>
       </div>
 
+      <div className="slide-photo-picker" role="group" aria-label="Choose puzzle photo">
+        {SLIDE_IMAGES.map((img) => (
+          <button
+            key={img.id}
+            type="button"
+            className={`filter-btn ${selectedPhotoId === img.id ? "active" : ""}`}
+            onClick={() => handleShuffle(img.id)}
+          >
+            {img.label}
+          </button>
+        ))}
+      </div>
+
       <div className="game-stats-bar">
-        <div className={`stat-pill ${isMoveWarning ? "stat-warning-pill" : ""}`}>
-          <span className="stat-label">Moves</span>
-          <span className="stat-val">
-            {moves} / {MAX_MEMORY_MOVES}
-          </span>
-        </div>
         <div className="stat-pill">
-          <span className="stat-label">Left</span>
-          <span className="stat-val">{movesLeft}</span>
+          <span className="stat-label">Moves</span>
+          <span className="stat-val">{moves}</span>
         </div>
-        <div className="stat-pill highlight-pill">
-          <span className="stat-label">Pairs</span>
-          <span className="stat-val">
-            {matchedPairs} / {MEMORY_PHOTOS.length}
-          </span>
+        <div className="stat-pill high-pill">
+          <span className="stat-label">Best</span>
+          <span className="stat-val">{currentBest ?? "—"}</span>
         </div>
-        <button type="button" className="reset-mini-btn" onClick={initGame} title="Restart Game">
-          🔄 Restart
+        <button
+          type="button"
+          className="reset-mini-btn"
+          onClick={() => setShowPreview((p) => !p)}
+        >
+          {showPreview ? "Hide Photo" : "👁 Peek"}
+        </button>
+        <button type="button" className="reset-mini-btn" onClick={() => handleShuffle()}>
+          🔀 Shuffle
         </button>
       </div>
 
-      {hasWon && (
+      {isSolved && (
         <div className="memory-win-banner">
-          <div className="win-icon">💍💖🌸</div>
-          <h3>You Completed Our Memory Puzzle, Nya Nya!</h3>
-          <p>Every single photo is proof of how much I cherish you.</p>
-          <button type="button" className="play-start-btn" onClick={initGame}>
+          <div className="win-icon">🎄💖✨</div>
+          <h3>You Solved Our Memory, Suzy!</h3>
+          <p>Completed in <strong>{moves}</strong> moves — every piece fits just like us!</p>
+          <button type="button" className="play-start-btn" onClick={() => handleShuffle()}>
             Play Again 🔄
           </button>
         </div>
       )}
 
-      {hasLost && !hasWon && (
-        <div className="memory-lose-banner">
-          <div className="lose-icon">🥺💔</div>
-          <h3>Out of Moves! ({MAX_MEMORY_MOVES}/{MAX_MEMORY_MOVES})</h3>
-          <p>
-            Don&apos;t be sad, my love! Every sweet moment with you is still safe in my heart.
-          </p>
-          <button type="button" className="play-start-btn" onClick={initGame}>
-            Try Again 🔄
-          </button>
-        </div>
-      )}
-
-      <div className="memory-cards-grid">
-        {cards.map((card, idx) => (
-          <div
-            key={card.id}
-            className={`memory-card ${card.isFlipped ? "flipped" : ""} ${
-              card.isMatched ? "matched" : ""
-            }`}
-            onClick={() => handleCardClick(idx)}
-            role="button"
-            tabIndex={0}
-            aria-label={`Memory card ${idx + 1}`}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                handleCardClick(idx);
-              }
-            }}
-          >
-            <div className="memory-card-inner">
-              <div className="memory-card-front">
-                <span className="card-mystery-icon">💝</span>
-                <span className="card-corner-sparkle">✨</span>
-              </div>
-              <div className="memory-card-back">
-                {card.image && (
-                  <img
-                    src={card.image}
-                    alt="Our Memory"
-                    className="memory-card-img"
-                    loading="lazy"
-                  />
-                )}
-                {card.isMatched && <div className="matched-badge">❤️</div>}
-              </div>
-            </div>
+      <div className="slide-board-wrap">
+        {showPreview ? (
+          <div className="slide-preview-card">
+            <img src={selectedPhoto.src} alt={selectedPhoto.label} className="slide-preview-img" />
           </div>
-        ))}
+        ) : (
+          <div className="slide-board">
+            {board.map((tileValue, idx) => {
+              const isEmpty = tileValue === 8;
+              const targetRow = Math.floor(tileValue / 3);
+              const targetCol = tileValue % 3;
+              const isCorrect = tileValue === idx;
+
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  disabled={isEmpty}
+                  className={`slide-tile ${isEmpty ? "is-empty" : ""} ${isCorrect && !isEmpty ? "is-aligned" : ""}`}
+                  onClick={() => handleTileClick(idx)}
+                  aria-label={isEmpty ? "Empty snow tile" : `Slide tile ${tileValue + 1}`}
+                  style={
+                    isEmpty
+                      ? undefined
+                      : {
+                          backgroundImage: `url(${selectedPhoto.src})`,
+                          backgroundSize: "300% 300%",
+                          backgroundPosition: `${targetCol * 50}% ${targetRow * 50}%`,
+                        }
+                  }
+                >
+                  {isEmpty ? <span className="empty-snow-icon">❄️</span> : <span className="tile-num">{tileValue + 1}</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-// ─────────────────────────────────────────────────────────────
-// Combined Romantic Game Center Component
-// ─────────────────────────────────────────────────────────────
+// ═════════════════════════════════════════════════════════════
+// GAME 3: Holiday Love Quiz (Personalized for Suzy!)
+// ═════════════════════════════════════════════════════════════
+interface QuizQuestion {
+  prompt: string;
+  options: string[];
+  correctIdx: number;
+  sweetNote: string;
+}
+
+export function HolidayLoveQuiz({ onWin, days: propDays }: { onWin?: () => void; days?: number }) {
+  const days = propDays ?? getAnniversaryDays();
+  const nextAnniv = getNextAnniversaryCountdown();
+
+  const questions: QuizQuestion[] = useMemo(
+    () => [
+      {
+        prompt: "What special day did our love story officially begin?",
+        options: ["February 14, 2025", "April 14, 2025", "December 25, 2025", "March 1, 2025"],
+        correctIdx: 1,
+        sweetNote: "April 14, 2025 — the day my world started glowing! ✨",
+      },
+      {
+        prompt: "What milestone anniversary are we counting down to next?",
+        options: ["1st Year", `${nextAnniv.ordinal} Year (${nextAnniv.dateLabel})`, "5th Year", "100th Day"],
+        correctIdx: 1,
+        sweetNote: `Only ${nextAnniv.daysLeft} days until our ${nextAnniv.ordinal} year together! 💍`,
+      },
+      {
+        prompt: "Who is the prettiest & sweetest girl this Christmas?",
+        options: ["Rudolph", "A snowman", "Suzy! (Always 💖)", "Jack in a Santa hat"],
+        correctIdx: 2,
+        sweetNote: "Zero competition — always Suzy! 🎅💕",
+      },
+      {
+        prompt: "How many sparkling days have we loved each other so far?",
+        options: ["100 days", `${days} days`, "365 days", "50 days"],
+        correctIdx: 1,
+        sweetNote: `${days} days down and forever to go! 🎄`,
+      },
+      {
+        prompt: "What is the best gift Jack wants under the Christmas tree?",
+        options: ["A new watch", "Infinite hugs & kisses from Suzy", "A giant reindeer", "Snow boots"],
+        correctIdx: 1,
+        sweetNote: "You're already the greatest gift ever, Suzy! 🎁❤️",
+      },
+    ],
+    [days, nextAnniv.ordinal, nextAnniv.dateLabel, nextAnniv.daysLeft]
+  );
+
+  const [step, setStep] = useState(0);
+  const [score, setScore] = useState(0);
+  const [best, setBest] = useState<number>(loadQuizBestScore);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [finished, setFinished] = useState(false);
+
+  const currentQ = questions[step];
+
+  const handlePick = (optionIdx: number) => {
+    if (picked !== null) return;
+    setPicked(optionIdx);
+    const isRight = optionIdx === currentQ.correctIdx;
+    if (isRight) {
+      playSfx("correct");
+      const nextScore = score + 1;
+      setScore(nextScore);
+      if (nextScore > best) {
+        setBest(nextScore);
+        saveQuizBestScore(nextScore);
+      }
+    } else {
+      playSfx("wrong");
+    }
+  };
+
+  const handleNext = () => {
+    if (step + 1 >= questions.length) {
+      setFinished(true);
+      playSfx("win");
+      triggerConfetti();
+      onWin?.();
+    } else {
+      setStep((s) => s + 1);
+      setPicked(null);
+    }
+  };
+
+  const restart = () => {
+    setStep(0);
+    setScore(0);
+    setPicked(null);
+    setFinished(false);
+  };
+
+  return (
+    <div className="game-card glass-surface">
+      <div className="game-header">
+        <span className="game-badge">🎄 NEW HOLIDAY QUIZ</span>
+        <h2 className="game-title">Suzy&apos;s Christmas Quiz</h2>
+        <p className="game-subtitle">
+          Five cozy questions about our love story and Christmas!
+        </p>
+      </div>
+
+      <div className="game-stats-bar">
+        <div className="stat-pill">
+          <span className="stat-label">Question</span>
+          <span className="stat-val">{finished ? questions.length : step + 1} / {questions.length}</span>
+        </div>
+        <div className="stat-pill">
+          <span className="stat-label">Score</span>
+          <span className="stat-val">{score}</span>
+        </div>
+        <div className="stat-pill high-pill">
+          <span className="stat-label">Best</span>
+          <span className="stat-val">{best} / {questions.length}</span>
+        </div>
+      </div>
+
+      {!finished ? (
+        <div className="quiz-card-body">
+          <h3 className="quiz-question-text">{currentQ.prompt}</h3>
+          <div className="quiz-options-grid">
+            {currentQ.options.map((opt, idx) => {
+              const isSelected = picked === idx;
+              const isCorrect = idx === currentQ.correctIdx;
+              const stateClass =
+                picked === null
+                  ? ""
+                  : isCorrect
+                  ? "correct"
+                  : isSelected
+                  ? "wrong"
+                  : "dimmed";
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  className={`quiz-option-btn ${stateClass}`}
+                  onClick={() => handlePick(idx)}
+                  disabled={picked !== null}
+                >
+                  <span>{opt}</span>
+                  {picked !== null && isCorrect && <span aria-hidden="true">✅</span>}
+                </button>
+              );
+            })}
+          </div>
+
+          {picked !== null && (
+            <div className="quiz-feedback">
+              <p>{currentQ.sweetNote}</p>
+              <button type="button" className="play-start-btn" onClick={handleNext}>
+                {step + 1 >= questions.length ? "See My Reward 🎁" : "Next Question →"}
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="memory-win-banner">
+          <div className="win-icon">🎅🎁💖</div>
+          <h3>
+            You Scored {score} / {questions.length}, Suzy!
+          </h3>
+          <p>
+            Official Christmas Gift Voucher unlocked: <strong>Unlimited warm hugs, dessert dates &amp; forehead kisses!</strong>
+          </p>
+          <button type="button" className="play-start-btn" onClick={restart}>
+            Play Quiz Again 🔄
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═════════════════════════════════════════════════════════════
+// Combined Holiday Arcade Center (3 Brand-New Games)
+// ═════════════════════════════════════════════════════════════
 export function RomanticGameCenter({ onCelebrate, days }: { onCelebrate?: () => void; days?: number }) {
-  const [activeGame, setActiveGame] = useState<"catch" | "memory">("catch");
+  const [activeGame, setActiveGame] = useState<"giftpop" | "slide" | "quiz">("giftpop");
 
   return (
     <div className="romantic-game-center">
-      <div className="game-mode-nav" role="tablist" aria-label="Choose a game">
+      <div className="game-mode-nav" role="tablist" aria-label="Choose a Christmas game">
         <button
           type="button"
           role="tab"
-          aria-selected={activeGame === "catch"}
-          className={`game-mode-pill ${activeGame === "catch" ? "active" : ""}`}
-          onClick={() => setActiveGame("catch")}
+          aria-selected={activeGame === "giftpop"}
+          className={`game-mode-pill ${activeGame === "giftpop" ? "active" : ""}`}
+          onClick={() => setActiveGame("giftpop")}
         >
-          <span aria-hidden="true">🎯</span> Catch Falling Hearts
+          <span aria-hidden="true">🎁</span> Gift Pop
         </button>
         <button
           type="button"
           role="tab"
-          aria-selected={activeGame === "memory"}
-          className={`game-mode-pill ${activeGame === "memory" ? "active" : ""}`}
-          onClick={() => setActiveGame("memory")}
+          aria-selected={activeGame === "slide"}
+          className={`game-mode-pill ${activeGame === "slide" ? "active" : ""}`}
+          onClick={() => setActiveGame("slide")}
         >
-          <span aria-hidden="true">🧩</span> Photo Memory Match
+          <span aria-hidden="true">🧩</span> Photo Slide
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeGame === "quiz"}
+          className={`game-mode-pill ${activeGame === "quiz" ? "active" : ""}`}
+          onClick={() => setActiveGame("quiz")}
+        >
+          <span aria-hidden="true">🎄</span> Love Quiz
         </button>
       </div>
 
-      {activeGame === "catch" && <CatchHeartGame days={days} />}
-      {activeGame === "memory" && <PhotoMemoryGame onWin={onCelebrate} />}
+      {activeGame === "giftpop" && <SantaGiftPopGame />}
+      {activeGame === "slide" && <PhotoSlidePuzzleGame onWin={onCelebrate} />}
+      {activeGame === "quiz" && <HolidayLoveQuiz onWin={onCelebrate} days={days} />}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
-import { getAnniversaryDays } from "../utils/anniversary";
+import { getAnniversaryDays, getNextAnniversaryCountdown } from "../utils/anniversary";
+import { loadWishes, saveWishes, type WishItem } from "../utils/storage";
 
 interface TypewriterLetterProps {
   days?: number;
@@ -7,35 +8,39 @@ interface TypewriterLetterProps {
 
 export function TypewriterLetter({ days: propDays }: TypewriterLetterProps) {
   const days = propDays ?? getAnniversaryDays();
+  const nextAnniv = getNextAnniversaryCountdown();
 
   const loveLetterLines = useMemo(
     () => [
-      "Dear Nya Nya,",
+      "Dear Suzy,",
       "",
-      "I still remember the day everything changed: April 14, 2025.",
-      "That was the day you walked into my world and made it bloom.",
+      "Merry Christmas & Happy New Year, my warmest star. 🎄🎆",
+      `It has been ${days} sparkling days since April 14, 2025,`,
+      "and every single season with you feels softer and brighter.",
       "",
-      `${days} days have passed since then,`,
-      "and not a single second goes by where I take you for granted.",
+      "I love the sound of your laugh in winter air.",
+      "I love your sleepy eyes and the warmth of your hand.",
+      "Out of every rose & gift under the tree, you are my favorite.",
+      "Every flower reminds me of how softly you brighten my life.",
       "",
-      "I love the sound of your laugh.",
-      "I love the way your eyes light up when you smile.",
-      "I love how safe and complete you make me feel.",
+      `Only ${nextAnniv.daysLeft} days left until our ${nextAnniv.ordinal} year anniversary`,
+      `on ${nextAnniv.dateLabel} — I can't wait to celebrate with you.`,
       "",
-      "No matter where life takes us,",
-      "my heart will always find its home in yours.",
+      "I love you today, tonight, under the Christmas lights & winter blooms,",
+      "and for every chapter yet to come.",
       "",
-      "Happy Anniversary, my beautiful Nya Nya.",
-      "I love you today, tomorrow, and for all of our days.",
-      "",
-      "— Yours always and forever ❤️",
+      "— Yours always & forever ❤️🎅",
     ],
-    [days]
+    [days, nextAnniv.daysLeft, nextAnniv.ordinal, nextAnniv.dateLabel]
   );
 
   const [displayedLines, setDisplayedLines] = useState<string[]>([]);
   const [currentLineIndex, setCurrentLineIndex] = useState(0);
   const [currentCharIndex, setCurrentCharIndex] = useState(0);
+
+  // Client-side persistent Christmas Wish Jar
+  const [wishes, setWishes] = useState<WishItem[]>(loadWishes);
+  const [wishInput, setWishInput] = useState("");
 
   const isFinished = currentLineIndex >= loveLetterLines.length;
 
@@ -55,7 +60,7 @@ export function TypewriterLetter({ days: propDays }: TypewriterLetterProps) {
         });
         setCurrentLineIndex((idx) => idx + 1);
         setCurrentCharIndex(0);
-      }, 130);
+      }, 120);
       return () => clearTimeout(timeout);
     }
 
@@ -67,13 +72,13 @@ export function TypewriterLetter({ days: propDays }: TypewriterLetterProps) {
           return next;
         });
         setCurrentCharIndex((c) => c + 1);
-      }, 26);
+      }, 24);
       return () => clearTimeout(timeout);
     } else {
       const timeout = setTimeout(() => {
         setCurrentLineIndex((idx) => idx + 1);
         setCurrentCharIndex(0);
-      }, 220);
+      }, 200);
       return () => clearTimeout(timeout);
     }
   }, [currentLineIndex, currentCharIndex, loveLetterLines]);
@@ -88,6 +93,21 @@ export function TypewriterLetter({ days: propDays }: TypewriterLetterProps) {
     setDisplayedLines([...loveLetterLines]);
     setCurrentLineIndex(loveLetterLines.length);
     setCurrentCharIndex(0);
+  };
+
+  const handleAddWish = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = wishInput.trim();
+    if (!trimmed) return;
+    const nextWish: WishItem = {
+      id: `w-${Date.now()}`,
+      text: trimmed,
+      createdAt: new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+    };
+    const nextList = [nextWish, ...wishes].slice(0, 8);
+    setWishes(nextList);
+    saveWishes(nextList);
+    setWishInput("");
   };
 
   return (
@@ -127,10 +147,10 @@ export function TypewriterLetter({ days: propDays }: TypewriterLetterProps) {
               type="button"
               className="btn-replay"
               onClick={restartTyping}
-              title="Replay love letter animation"
+              title="Replay Christmas letter"
             >
               <span className="btn-replay-icon" aria-hidden="true">💌</span>
-              <span className="btn-replay-text">Replay Love Letter</span>
+              <span className="btn-replay-text">Replay Letter</span>
               <span className="btn-replay-sparkle" aria-hidden="true">✨</span>
             </button>
           ) : (
@@ -143,6 +163,37 @@ export function TypewriterLetter({ days: propDays }: TypewriterLetterProps) {
             </button>
           )}
         </div>
+      </div>
+
+      {/* Persistent Christmas Wish Jar (saved in browser localStorage) */}
+      <div className="wish-jar-panel">
+        <div className="wish-jar-header">
+          <span aria-hidden="true">🌹</span>
+          <span>Christmas &amp; New Year Wish Jar</span>
+        </div>
+        <form className="wish-form" onSubmit={handleAddWish}>
+          <input
+            type="text"
+            className="wish-input"
+            value={wishInput}
+            onChange={(e) => setWishInput(e.target.value)}
+            placeholder="Write a holiday wish for us..."
+            maxLength={120}
+            aria-label="Write a Christmas wish"
+          />
+          <button type="submit" className="wish-add-btn">
+            Save
+          </button>
+        </form>
+        <ul className="wish-list">
+          {wishes.slice(0, 4).map((w) => (
+            <li key={w.id} className="wish-item">
+              <span className="wish-bullet" aria-hidden="true">🎁</span>
+              <span className="wish-text">{w.text}</span>
+              <span className="wish-date">{w.createdAt}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );

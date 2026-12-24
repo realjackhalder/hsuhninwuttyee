@@ -156,7 +156,7 @@ export function EscapeButton({
   radius = 120,
   corner = ESC_CORNER,
   label = "Try To Catch Me 💨",
-  caughtLabel = "You Caught My Heart, Nya Nya! 💖",
+  caughtLabel = "You Caught My Heart, Suzy! 🎄💖",
   onCaught,
 }: EscapeButtonProps) {
   const field = useRef<HTMLDivElement | null>(null);
